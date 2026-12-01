@@ -15,8 +15,6 @@
   <link rel="stylesheet" href="shared-layout.css">
   <script src="shared-layout.js" defer></script>
   <script src="ui-icons.js" defer></script>
-  <script src="admin-api.js" defer></script>
-  <script src="admin-login.js" defer></script>
 </head>
 <body class="admin-page">
   <div id="shared-header"></div>
@@ -29,7 +27,7 @@
       <p class="demo-note" data-login-copy="description">შეიყვანე ადმინისტრატორის PIN პანელში შესასვლელად.</p>
       <form id="admin-login-form" class="admin-settings-form admin-pin-form">
         <label class="field-label" for="admin-login-pin"><span data-login-copy="pinLabel">PIN კოდი</span>
-          <input id="admin-login-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="128" required>
+          <input id="admin-login-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" pattern="[0-9]{4}" autofocus required>
         </label>
         <button class="button button-primary" type="submit" data-login-copy="submit">შესვლა</button>
       </form>
@@ -37,5 +35,25 @@
     </section>
   </main>
   <div id="shared-footer"></div>
+  <script>
+    (() => {
+      const ADMIN_PIN = "7983";
+      const form = document.getElementById("admin-login-form");
+      const input = document.getElementById("admin-login-pin");
+      const message = document.getElementById("admin-login-message");
+
+      input.focus();
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (input.value === ADMIN_PIN) {
+          sessionStorage.setItem("dz_admin_auth", "true");
+          window.location.href = "admin.html";
+          return;
+        }
+        message.textContent = "არასწორი PIN კოდი. სცადე კიდევ.";
+        input.select();
+      });
+    })();
+  </script>
 </body>
 </html>
