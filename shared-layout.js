@@ -64,7 +64,7 @@
       <div class="shared-footer-brand"><a class="brand" href="${href('index.html')}" aria-label="DropZone მთავარი"><span class="brand-icon">${brandMark}</span><span class="brand-name">DropZone</span></a><p>ადგილობრივი შემოქმედება,<br>რომელსაც საკუთარი ისტორია აქვს.</p><div class="shared-footer-stats" aria-label="DropZone-ის სტატისტიკა"><div><strong id="hero-artist-count">00+</strong><span>აქტიური ხელოვანი</span></div><div><strong>100%</strong><span>უსაფრთხო გარანტია</span></div><div><strong>3–5</strong><span>დღიანი მიწოდება</span></div></div></div>
       <div class="footer-links"><strong>აღმოაჩინე</strong><a href="${href('index.html')}">მთავარი</a><a href="${href('about/index.html')}">ჩვენ შესახებ</a><a href="${href('sponsors.html')}">სპონსორები</a><a href="${href('contact.html')}">კონტაქტი</a><a href="${href('contact/index.html')}">ნამუშევრის დამატება</a></div>
       <div class="footer-links"><strong>ინფორმაცია</strong><a href="${href('terms.html')}">წესები და პირობები</a><a href="${href('refund-policy.html')}">დაბრუნება და დავები</a><a href="${href('index.html?open=privacy')}">კონფიდენციალურობა</a></div>
-      <div class="social-links"><strong>გამოგვყევი</strong><a href="https://www.instagram.com/dropzone_122?jplx=MTVkd3Nmb3drMnV3Zg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">Instagram <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+      <div class="social-links"><strong>გამოგვყევი</strong><a href="https://www.instagram.com/dropzone_122?jplx=MTVkd3Nmb3drMnV3Zg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">Instagram <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">Facebook <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><strong data-newsletter-heading>სიახლეები</strong><form id="newsletter-form" class="footer-newsletter" style="display:grid;width:min(190px,100%);gap:6px"><input name="email" type="email" autocomplete="email" placeholder="ელ. ფოსტა" required style="width:100%;min-height:34px;padding:7px 9px;border:1px solid rgba(17,17,17,.18);border-radius:8px;background:#fff;color:#111;font:inherit"><button type="submit" class="text-link" style="justify-self:start">გამოწერა ↗</button><small id="newsletter-message" role="status" style="min-height:14px"></small></form></div>
     </div>
     <div class="footer-bottom shell"><span>© 2026 DropZone Market</span><span>შექმნილია ადგილობრივი ხელოვანებისა და მცირე ბიზნესისთვის.</span><a class="back-to-top" href="#top" aria-label="გვერდის დასაწყისში"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></a></div>
   </footer>`;
@@ -96,6 +96,27 @@
   }
   document.querySelectorAll('.legal-footer').forEach(node => node.remove());
   document.body.id ||= 'top';
+
+  const newsletterForm = document.getElementById('newsletter-form');
+  newsletterForm?.addEventListener('submit', event => {
+    event.preventDefault();
+    const email = String(new FormData(newsletterForm).get('email') || '').trim().toLowerCase();
+    if (!email) return;
+    let emails = [];
+    try {
+      emails = JSON.parse(localStorage.getItem('dz-newsletter-emails') || '[]');
+      if (!Array.isArray(emails)) emails = [];
+    } catch {
+      emails = [];
+    }
+    if (!emails.includes(email)) {
+      emails.push(email);
+      localStorage.setItem('dz-newsletter-emails', JSON.stringify(emails));
+    }
+    const message = document.getElementById('newsletter-message');
+    if (message) message.textContent = 'გამოწერა შენახულია.';
+    newsletterForm.reset();
+  });
 
   const hasApp = Array.from(document.scripts).some(item => /(?:^|\/)app\.js(?:[?#]|$)/.test(item.src));
   const savedLanguage = (() => {
@@ -581,6 +602,12 @@
     });
     const socialHeading = document.querySelector('.social-links > strong');
     if (socialHeading) socialHeading.textContent = text.follow;
+    const newsletterHeading = document.querySelector('.social-links [data-newsletter-heading]');
+    if (newsletterHeading) newsletterHeading.textContent = text.newsletter;
+    const newsletterInput = document.querySelector('#newsletter-form input');
+    if (newsletterInput) newsletterInput.placeholder = text.newsletterEmail;
+    const newsletterButton = document.querySelector('#newsletter-form button');
+    if (newsletterButton) newsletterButton.textContent = `${text.newsletterSubscribe} ↗`;
     const footerNote = document.querySelector('.footer-bottom span:nth-child(2)');
     if (footerNote) footerNote.textContent = text.footerNote;
     document.querySelector('.back-to-top')?.setAttribute('aria-label', text.top);

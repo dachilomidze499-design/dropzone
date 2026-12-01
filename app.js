@@ -8,7 +8,7 @@ const translations = {
 const textBook = {};
 const addTranslation = (ka, en, ru) => { textBook[ka] = { ka, en, ru }; };
 [
-  ['სიახლეები','News','Новости'],['მთავარი ნავიგაცია','Main navigation','Основная навигация'],['კატეგორიები','Categories','Категории'],['ნივთების დალაგება','Sort listings','Сортировка товаров'],['ზომის ფილტრი','Size filter','Фильтр размера'],['მდგომარეობის ფილტრი','Condition filter','Фильтр состояния'],['MARKET / თბილისი','MARKET / Tbilisi','MARKET / Тбилиси'],['ახალი კოლექცია','New collection','Новая коллекция'],['ახლად დამატებული ნივთები','New arrivals','Новинки'],['PREMIUM აღმოჩენები','Premium highlights','Лучшие находки'],['გამორჩეული','Featured','Featured'],['აღმოჩენები','finds','finds'],['გამყიდველები','sellers','продавцы'],['ადგილობრივი','Local','Местные'],['უნივერსალური','One size','Универсальный размер'],['უფასო','Free','Бесплатно'],['VIP — 3 ₾ / 3 დღე','VIP — 3 GEL / 3 days','VIP — 3 ₾ / 3 дня'],['VIP+ — 7 ₾','VIP+ — 7 GEL','VIP+ — 7 ₾'],['PREMIUM — 15 ₾','PREMIUM — 15 GEL','PREMIUM — 15 ₾'],['ანგარიშის შექმნა','Create account','Создать аккаунт'],['მიწოდების მისამართი','Delivery address','Адрес доставки'],['განცხადების ტიპი','Listing type','Тип объявления'],['შესვლა / რეგისტრაცია','Sign in / Register','Войти / Регистрация'],
+  ['სიახლეები','News','Новости'],['მთავარი ნავიგაცია','Main navigation','Основная навигация'],['პროფილის გაზიარება','Share profile','Поделиться профилем'],['ბმული დაკოპირდა.','Link copied.','Ссылка скопирована.'],['პროფილი გასაზიარებლად მზადაა.','Profile ready to share.','Профиль готов к публикации.'],['Founding Artist','Founding Artist','Основатель'],['VIP+','VIP+','VIP+'],['VIP','VIP','VIP'],['კატეგორიები','Categories','Категории'],['ნივთების დალაგება','Sort listings','Сортировка товаров'],['ზომის ფილტრი','Size filter','Фильтр размера'],['მდგომარეობის ფილტრი','Condition filter','Фильтр состояния'],['MARKET / თბილისი','MARKET / Tbilisi','MARKET / Тбилиси'],['ახალი კოლექცია','New collection','Новая коллекция'],['ახლად დამატებული ნივთები','New arrivals','Новинки'],['PREMIUM აღმოჩენები','Premium highlights','Лучшие находки'],['გამორჩეული','Featured','Featured'],['აღმოჩენები','finds','finds'],['გამყიდველები','sellers','продавцы'],['ადგილობრივი','Local','Местные'],['უნივერსალური','One size','Универсальный размер'],['უფასო','Free','Бесплатно'],['VIP — 3 ₾ / 3 დღე','VIP — 3 GEL / 3 days','VIP — 3 ₾ / 3 дня'],['VIP+ — 7 ₾','VIP+ — 7 GEL','VIP+ — 7 ₾'],['PREMIUM — 15 ₾','PREMIUM — 15 GEL','PREMIUM — 15 ₾'],['ანგარიშის შექმნა','Create account','Создать аккаунт'],['მიწოდების მისამართი','Delivery address','Адрес доставки'],['განცხადების ტიპი','Listing type','Тип объявления'],['შესვლა / რეგისტრაცია','Sign in / Register','Войти / Регистрация'],
   ['მთავარი','Home','Главная'],['ჩვენ შესახებ','About us','О нас'],['კონტაქტი','Contact','Контакты'],['შესვლა / რეგისტრაცია','Sign in / Register','Войти / Регистрация'],['ბალანსი:','Balance:','Баланс:'],['ფავორიტები','Favorites','Избранное'],['კალათა','Cart','Корзина'],['მენიუს გახსნა','Open menu','Открыть меню'],['ენის არჩევა','Choose language','Выбрать язык'],
   ['მეორადი. უნიკალური. შენი.','Pre-loved. Unique. Yours.','Вторичное. Уникальное. Твоё.'],['შენი ქუჩა.','Your street.','Твоя улица.'],['შენი სტილი.','Your style.','Твой стиль.'],['იპოვე ვინტაჟური აღმოჩენები, იშვიათი სნიქერები და ბრენდული ნივთები ქართველი გამყიდველებისგან.','Find vintage gems, rare sneakers and branded pieces from local sellers.','Находи винтажные вещи, редкие кроссовки и брендовую одежду у местных продавцов.'],['კოლექციის ნახვა','Explore collection','Смотреть коллекцию'],['ნივთის დამატება','List an item','Добавить товар'],['შენი შემდეგი','Your next','Твоя следующая'],['ფავორიტი აქაა','favorite is here','находка здесь'],['შეარჩიე შენი აღმოჩენა','Find your next gem','Найди свою находку'],['ახლად დამატებული','Recently listed','Недавно добавлено'],['ნივთები','items','товаров'],['შენც გაყიდე','Sell with us','Продавай с нами'],['მოძებნე ბრენდი ან ნივთი...','Search a brand or item...','Найти бренд или товар...'],['ნივთის ძიება','Search items','Поиск товаров'],['ზომა','Size','Размер'],['მდგომარეობა','Condition','Состояние'],['ყველა','All','Все'],['ახალი','New','Новое'],['მეორადი','Pre-owned','Б/у'],['დალაგება','Sort by','Сортировка'],['უახლესი','Newest','Сначала новые'],['ფასი: დაბლიდან','Price: low to high','Цена: по возрастанию'],['ფასი: მაღლიდან','Price: high to low','Цена: по убыванию'],['ფეხსაცმელი','Shoes','Обувь'],['მაისურები','T-shirts','Футболки'],['შარვლები','Trousers','Брюки'],['ჰუდები','Hoodies','Худи'],['ქურთუკები','Jackets','Куртки'],['აქსესუარები','Accessories','Аксессуары'],['აქტიური განცხადებები','Active listings','Активные объявления'],['ასეთი ნივთი ჯერ ვერ ვიპოვეთ','No items found','Ничего не найдено'],['სცადე სხვა სიტყვა ან შეცვალე ფილტრი.','Try another search or change the filters.','Попробуй другой запрос или измени фильтры.'],['ფილტრების გასუფთავება','Clear filters','Сбросить фильтры'],['ნივთები განახლებულია ყოველდღე','New finds added daily','Новые находки каждый день'],['შენი კარადა, შენი შესაძლებლობა','Your closet, your opportunity','Твой гардероб — твоя возможность'],['მიეცი ნივთებს','Give your pieces','Дай вещам'],['მეორე სიცოცხლე.','a second life.','вторую жизнь.'],['გაყიდე ის, რასაც აღარ იცვამ. იპოვე ადამიანი, ვისთვისაც ეს ნივთი ზუსტად ისაა.','Sell what you no longer wear. Find someone who has been looking for exactly that piece.','Продай то, что больше не носишь. Найди того, кто давно искал именно эту вещь.'],['ქუჩის სტილი, რომელსაც','Streetwear with','Уличный стиль со'],['საკუთარი ისტორია აქვს.','a story of its own.','своей историей.'],['ჩვენ შესახებ','About us','О нас'],['კონტაქტი','Contact','Контакты'],['ინსტაგრამი','Instagram','Инстаграм'],['ფეისბუქი','Facebook','Фейсбук'],['შიდა ბალანსი','Wallet balance','Внутренний баланс'],['მიმდინარე ბალანსი:','Current balance:','Текущий баланс:'],['შესავსები თანხა (₾)','Amount to add (GEL)','Сумма пополнения (₾)'],['ბალანსის შევსება','Add funds','Пополнить баланс'],['გამყიდველის პაკეტები','Seller plans','Тарифы продавца'],['5 განცხადება','5 listings','5 объявлений'],['კერძო პირისთვის','For individuals','Для частных лиц'],['ულიმიტო / 1 თვე','Unlimited / 1 month','Безлимит / 1 месяц'],['მაღაზიის პაკეტი','Store plan','Тариф магазина'],['100 განცხადება + დადასტურებული ბეჯი','100 listings + verified badge','100 объявлений + значок проверки'],['არჩევა','Select','Выбрать'],['ეს დემო ვერსიაა. ბალანსი და პაკეტის გააქტიურება მხოლოდ ამ ბრაუზერში ინახება.','Demo only. Balance and plans are stored in this browser only.','Демо-версия. Баланс и тарифы сохраняются только в этом браузере.'],['განცხადების დამატება','List an item','Добавить объявление'],['კალათაში დამატება','Add to cart','В корзину'],['ფასზე შევაჭრება','Make an offer','Предложить цену'],['ნივთის დეტალები','Item details','Подробности товара'],['შეკვეთის გაფორმება','Checkout','Оформление заказа'],['გადახდის მეთოდი','Payment method','Способ оплаты'],['ბარათით გადახდა','Pay by card','Оплата картой'],['კურიერთან გადახდა','Cash on delivery','Оплата курьеру'],['ბარათის ნომერი','Card number','Номер карты'],['ვადა','Expiry date','Срок действия'],['უსაფრთხოების კოდი','Security code','Код безопасности'],['შეკვეთის დადასტურება','Place order','Подтвердить заказ'],['შეკვეთა წარმატებით განხორციელდა!','Order placed successfully!','Заказ успешно оформлен!'],['შეთავაზების გაგზავნა','Send offer','Отправить предложение'],['დახურვა','Close','Закрыть'],['კერძო პირი','Individual seller','Частный продавец'],['კომპანია / მაღაზია','Company / Store','Компания / Магазин'],['ტელეფონი','Phone','Телефон'],['ელ. ფოსტა','Email','Электронная почта'],['შოურუმის მისამართი','Showroom address','Адрес шоурума'],['ინსტაგრამის ბმული','Instagram link','Ссылка на Instagram'],['ტიქტოკის ბმული','TikTok link','Ссылка на TikTok'],['ფეისბუქის ბმული','Facebook link','Ссылка на Facebook'],['WhatsApp-ის ბმული','WhatsApp link','Ссылка на WhatsApp'],['ვებგვერდის ბმული','Website link','Ссылка на сайт'],['VIP დაწინაურება','VIP boost','Продвижение VIP'],['PREMIUM აღმოჩენები','PREMIUM drops','PREMIUM-находки'],['პრემიუმ ნივთები','Premium items','Премиум-товары'],  ['დადასტურებული მაღაზია','Verified Store','Проверенный магазин'],['კერძო პირი','Individual seller','Частный продавец'],['განცხადება წარმატებით დაემატა!','Listing added successfully!','Объявление успешно добавлено!']
 ].forEach(entry => addTranslation(...entry));
@@ -1092,12 +1092,73 @@ function sellerLabel(product) {
   if (isVerifiedProduct(product)) return tr('Verified Store');
   return tr(product.sellerType === 'business' ? 'მაღაზია' : 'კერძო პირი');
 }
+function artistBadge(profile) {
+  if (!profile) return '';
+  if (profile.foundingArtist === true) return 'Founding Artist';
+  if (profile.vipplus === true) return 'VIP+';
+  if (profile.vip === true) return 'VIP';
+  return '';
+}
+function effectivePromotion(product) {
+  if ((product.promotion || 'free') !== 'free') return product.promotion;
+  const profile = users.find(user => user.email === product.sellerId);
+  if (profile?.vipplus === true) return 'vipplus';
+  if (profile?.vip === true) return 'vip';
+  return 'free';
+}
+function setDynamicPageMeta(title, description, image) {
+  if (!window.__dropzoneSeo) {
+    window.__dropzoneSeo = {
+      title: document.title,
+      description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+      ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content') || '',
+      ogDescription: document.querySelector('meta[property="og:description"]')?.getAttribute('content') || '',
+      ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') || ''
+    };
+  }
+  const setMeta = (selector, name, value) => {
+    let meta = document.querySelector(selector);
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute(name === 'og:title' || name === 'og:description' || name === 'og:image' ? 'property' : 'name', name);
+      document.head.append(meta);
+    }
+    meta.setAttribute('content', value);
+  };
+  document.title = title;
+  setMeta('meta[name="description"]', 'name', description);
+  setMeta('meta[property="og:title"]', 'og:title', title);
+  setMeta('meta[property="og:description"]', 'og:description', description);
+  setMeta('meta[property="og:image"]', 'og:image', image);
+}
+function restorePageMeta() {
+  const original = window.__dropzoneSeo;
+  if (!original) return;
+  document.title = original.title;
+  const setMeta = (selector, value) => {
+    const meta = document.querySelector(selector);
+    if (meta) meta.setAttribute('content', value);
+  };
+  setMeta('meta[name="description"]', original.description);
+  setMeta('meta[property="og:title"]', original.ogTitle);
+  setMeta('meta[property="og:description"]', original.ogDescription);
+  setMeta('meta[property="og:image"]', original.ogImage);
+  delete window.__dropzoneSeo;
+}
 function productShareUrl(productId) {
   const basePath = location.pathname.includes('/about/') || location.pathname.includes('/contact/')
     ? '../index.html'
     : 'index.html';
   const url = new URL(basePath, location.href);
   url.searchParams.set('product', String(productId));
+  return url.href;
+}
+function artistShareUrl(sellerId) {
+  const basePath = location.pathname.includes('/about/') || location.pathname.includes('/contact/')
+    ? '../index.html'
+    : 'index.html';
+  const url = new URL(basePath, location.href);
+  url.searchParams.set('artist', String(sellerId));
   return url.href;
 }
 function getLocalProductReviews(productId) {
@@ -1127,8 +1188,10 @@ function shareButtonMarkup(productId, placement) {
 }
 function productCard(product, index) {
   const favorite = state.favorites.includes(product.id);
-  const promotion = product.promotion || 'free';
+  const promotion = effectivePromotion(product);
   const badge = promotion === 'premium' ? 'PREMIUM' : promotion === 'vipplus' ? 'VIP+' : promotion === 'vip' ? 'VIP' : '';
+  const sellerProfile = users.find(user => user.email === product.sellerId);
+  const profileBadge = artistBadge(sellerProfile);
   const media = product.mediaType === 'video'
     ? `<video src="${escapeHTML(product.mediaUrl || product.image)}" muted playsinline loop autoplay></video>`
     : `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(productName(product))}" loading="lazy">`;
@@ -1136,7 +1199,7 @@ function productCard(product, index) {
     <button class="product-image" type="button" data-view="${escapeHTML(product.id)}" aria-label="${escapeHTML(productName(product))} — ${escapeHTML(tr('ნივთის დეტალები'))}">${media}<span class="product-category">${escapeHTML(tr(categoryForProduct(product)))}</span>${isLocalMakerProduct(product) ? `<span class="local-maker-badge">${sparkleIcon}<span>${escapeHTML(tr('ადგილობრივი შემქმნელი'))}</span></span>` : ''}${badge ? `<span class="promo-badge">${badge}</span>` : ''}${product.sellerType === 'business' ? `<span class="verified-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>${escapeHTML(sellerLabel(product))}</span></span>` : ''}</button>
     <button class="favorite-button ${favorite ? 'is-favorite' : ''}" data-favorite="${escapeHTML(product.id)}" type="button" aria-label="${favorite ? 'ფავორიტებიდან წაშლა' : 'ფავორიტებში დამატება'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5-8.8 10.1-8.8 10.1S3.2 13.6 3.2 8.6a4.6 4.6 0 0 1 8.8-2.8 4.6 4.6 0 0 1 8.8 2.8Z"/></svg></button>
     <div class="product-info"><div class="product-title-row"><div><span class="product-brand">${escapeHTML(product.brand)}</span><h3><button type="button" data-view="${escapeHTML(product.id)}">${escapeHTML(productName(product))}</button></h3></div><strong class="product-price">${money(product.price)}</strong></div>
-    <div class="product-meta"><span>${escapeHTML(cityLabel(product.city))}</span></div>${productRatingMarkup(product)}<div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span></div>
+    <div class="product-meta"><span>${escapeHTML(cityLabel(product.city))}</span></div>${productRatingMarkup(product)}<div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span>${profileBadge ? `<span class="promo-badge">${escapeHTML(profileBadge)}</span>` : ''}</div>
     <div class="product-card-actions"><button class="add-to-cart" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))} <span>＋</span></button>${shareButtonMarkup(product.id, 'card')}</div><button class="boost-link" type="button" data-boost="${escapeHTML(product.id)}">${escapeHTML(tr('VIP დაწინაურება'))} <span>${arrowIcon}</span></button></div></article>`;
 }
 function renderAboutProductPreviews(products) {
@@ -1233,10 +1296,10 @@ function renderProducts() {
   if (state.sort === 'price-low') filtered.sort((a, b) => a.price - b.price);
   if (state.sort === 'price-high') filtered.sort((a, b) => b.price - a.price);
   const priority = { premium: 0, vipplus: 1, vip: 2, free: 3 };
-  if (state.sort === 'newest') filtered.sort((a, b) => priority[a.promotion || 'free'] - priority[b.promotion || 'free']);
+  if (state.sort === 'newest') filtered.sort((a, b) => priority[effectivePromotion(a)] - priority[effectivePromotion(b)]);
   const groups = [['premium','PREMIUM'],['vipplus','VIP+'],['vip','VIP'],['free',tr('ყველა')]];
   grid.innerHTML = groups.map(([tier, label]) => {
-    const items = filtered.filter(product => (product.promotion || 'free') === tier);
+    const items = filtered.filter(product => effectivePromotion(product) === tier);
     return items.length ? `<section class="listing-tier tier-${tier}"><header><h3>${label}</h3><span>${items.length}</span></header><div class="product-grid">${items.map(productCard).join('')}</div></section>` : '';
   }).join('');
   grid.querySelectorAll('.product-card').forEach(card => {
@@ -1363,6 +1426,7 @@ function openListingModal() {
 }
 function closeModal() {
   if (!modalRoot) return;
+  restorePageMeta();
   chatRequestToken += 1;
   if (chatMessagesUnsubscribe) {
     chatMessagesUnsubscribe();
@@ -1645,6 +1709,11 @@ function showQuickView(id) {
   const media = product.mediaType === 'video'
     ? `<video src="${escapeHTML(product.mediaUrl || product.image)}" controls playsinline></video>`
     : `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(productName(product))}">`;
+  setDynamicPageMeta(
+    `${productName(product)} | DropZone Market`,
+    productDescription(product) || `${productName(product)} — ადგილობრივი DropZone ნამუშევარი.`,
+    new URL(product.image || 'assets/dropzone-brand-round.png', location.href).href
+  );
   const ratingOptions = [1, 2, 3, 4, 5].map(value => `<label class="rating-choice"><input type="radio" name="rating" value="${value}" aria-label="${value} ვარსკვლავი" required><span aria-hidden="true">★</span></label>`).join('');
   openModal(tr('ნივთის დეტალები'), `<div class="quick-view">${media}<div><span class="product-brand">${escapeHTML(product.brand)} / ${escapeHTML(tr(product.category))}</span><h3>${escapeHTML(productName(product))}</h3><strong class="quick-price">${money(product.price)}</strong><p>${escapeHTML(productDescription(product))}</p><div class="quick-facts"><span>${escapeHTML(tr('ქალაქი'))} <b>${escapeHTML(cityLabel(product.city))}</b></span></div><div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span></div>${sellerSocials}<div class="quick-actions"><button class="button button-primary" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))} <span>＋</span></button><button class="button button-secondary" type="button" data-bargain="${escapeHTML(product.id)}">${escapeHTML(tr('ფასზე შევაჭრება'))}</button><button class="button button-secondary" type="button" data-custom-request="${escapeHTML(product.id)}">${escapeHTML(tr('ინდივიდუალური შეკვეთა'))}</button><button class="button button-secondary" type="button" data-report-type="product" data-report-id="${escapeHTML(product.id)}">რეპორტი</button>${product.sellerUid ? `<button class="button button-secondary" type="button" data-report-type="user" data-report-id="${escapeHTML(product.sellerUid)}">გამყიდველის რეპორტი</button>` : ''}</div><section class="review-section"><h4>შეფასებები</h4><div id="product-rating-summary" class="review-summary"></div><div id="product-review-entries" class="review-list"><p class="demo-note">შეფასებები იტვირთება…</p></div><form id="review-form" data-product-id="${escapeHTML(product.id)}" class="review-form"><fieldset class="rating-picker" data-rating-picker><legend>შეფასება</legend><div class="rating-choices">${ratingOptions}</div><output class="rating-selection" data-rating-selection>აირჩიე 1–5 ვარსკვლავი</output></fieldset><label class="field-label">შენი შეფასება<textarea name="text" rows="3" maxlength="1200" required></textarea></label><button class="button button-primary" type="submit">შეფასების გაგზავნა</button></form></section></div></div>`);
   const chatButton = document.createElement('button');
@@ -1983,6 +2052,17 @@ function openSharedProduct() {
   sharedProductOpened = true;
   showQuickView(productId);
 }
+let sharedArtistOpened = false;
+function openSharedArtist() {
+  if (sharedArtistOpened) return;
+  const sellerId = new URLSearchParams(location.search).get('artist');
+  if (!sellerId) return;
+  const listing = allProducts.find(item => String(item.sellerId || '') === String(sellerId)
+    && item.approvalStatus === 'Approved' && item.itemStatus !== 'Sold');
+  if (!listing) return;
+  sharedArtistOpened = true;
+  showSellerProfile(sellerId, listing.id);
+}
 function showSellerProfile(sellerId, productId) {
   const listings = allProducts.filter(item => String(item.sellerId || '') === String(sellerId || '')
     && item.approvalStatus === 'Approved' && item.itemStatus !== 'Sold');
@@ -1993,9 +2073,16 @@ function showSellerProfile(sellerId, productId) {
   const sellerName = profile?.name || featuredProduct.seller || featuredProduct.brand || tr('ავტორი');
   const biography = profile?.bio || listings.find(item => item.sellerBio)?.sellerBio || tr('ბიოგრაფია ჯერ არ არის დამატებული.');
   const socials = profile?.socials || listings.find(item => item.socials && Object.keys(item.socials).length)?.socials || {};
+  const profileBadge = artistBadge(profile);
+  const artistImage = featuredProduct.image || 'assets/dropzone-brand-round.png';
+  setDynamicPageMeta(
+    `${sellerName} | DropZone Artist`,
+    biography,
+    new URL(artistImage, location.href).href
+  );
   const socialLinks = `${Object.entries(socials).filter(([key, value]) => ['instagram','tiktok','facebook','whatsapp','website'].includes(key) && safeLink(value)).map(([key, value]) => `<a href="${escapeHTML(safeLink(value))}" target="_blank" rel="noreferrer">${escapeHTML(key)} ↗</a>`).join('')}${socials.phone ? `<a href="tel:${escapeHTML(socials.phone)}">${escapeHTML(tr('ტელეფონი'))} ↗</a>` : ''}${socials.email ? `<a href="mailto:${escapeHTML(socials.email)}">${escapeHTML(tr('ელ. ფოსტა'))} ↗</a>` : ''}`;
   const workItems = listings.map(item => `<article class="seller-work"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(productName(item))}" loading="lazy"><div><strong>${escapeHTML(productName(item))}</strong><span>${money(item.price)} · ${escapeHTML(cityLabel(item.city))}</span><button class="text-link" type="button" data-view="${escapeHTML(item.id)}">${escapeHTML(tr('ნივთის დეტალები'))} ↗</button></div></article>`).join('');
-  openModal(tr('შემქმნელის პროფილი'), `<section class="seller-profile"><p class="eyebrow">${escapeHTML(tr('ავტორი'))} / ${escapeHTML(tr(featuredProduct.sellerType === 'business' && isVerifiedProduct(featuredProduct) ? 'Verified Store ⭐' : 'ადგილობრივი შემქმნელი'))}</p><h3>${escapeHTML(sellerName)}</h3><p class="seller-bio">${escapeHTML(biography)}</p><div class="social-profile">${socialLinks}</div><h4>${escapeHTML(tr('ჩემი ნამუშევრები'))} · ${listings.length}</h4><div class="seller-work-list">${workItems || `<p class="modal-lead">${escapeHTML(tr('ნამუშევრები ჯერ არ არის.'))}</p>`}</div></section>`);
+  openModal(tr('შემქმნელის პროფილი'), `<section class="seller-profile"><p class="eyebrow">${escapeHTML(tr('ავტორი'))} / ${escapeHTML(tr(featuredProduct.sellerType === 'business' && isVerifiedProduct(featuredProduct) ? 'Verified Store ⭐' : 'ადგილობრივი შემქმნელი'))}</p><h3>${escapeHTML(sellerName)}</h3>${profileBadge ? `<span class="promo-badge">${escapeHTML(profileBadge)}</span>` : ''}<p class="seller-bio">${escapeHTML(biography)}</p><div class="social-profile">${socialLinks}</div><button class="button button-secondary" type="button" data-share-artist="${escapeHTML(sellerId)}">${escapeHTML(tr('პროფილის გაზიარება'))}</button><h4>${escapeHTML(tr('ჩემი ნამუშევრები'))} · ${listings.length}</h4><div class="seller-work-list">${workItems || `<p class="modal-lead">${escapeHTML(tr('ნამუშევრები ჯერ არ არის.'))}</p>`}</div></section>`);
 }
 function customRequestModal(id) {
   const product = allProducts.find(item => String(item.id) === String(id));
@@ -2070,6 +2157,26 @@ async function copyProductLink(url) {
   const copied = document.execCommand('copy');
   field.remove();
   if (!copied) throw new Error('ბმულის კოპირება ვერ მოხერხდა.');
+}
+async function shareArtist(sellerId) {
+  const profile = users.find(user => user.email === sellerId);
+  const title = profile?.name || tr('შემქმნელის პროფილი');
+  const url = artistShareUrl(sellerId);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: title, url });
+      showToast(tr('პროფილი გასაზიარებლად მზადაა.'));
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await copyProductLink(url);
+    showToast(tr('ბმული დაკოპირდა.'));
+  } catch (error) {
+    showToast(error.message || tr('ბმულის კოპირება ვერ მოხერხდა.'));
+  }
 }
 async function shareProduct(productId) {
   const product = allProducts.find(item => String(item.id) === String(productId));
@@ -2262,6 +2369,7 @@ if (changedOverrides) {
 }
 applyLanguage();
 openSharedProduct();
+openSharedArtist();
 if (firebaseApi) {
   firebaseApi.onUserAuthStateChanged(async authUser => {
     if (!authUser) {
@@ -2306,6 +2414,7 @@ if (firebaseApi) {
     renderProducts();
     renderPremium();
     openSharedProduct();
+    openSharedArtist();
   }, error => console.error('Unable to subscribe to Firestore products.', error));
   firebaseApi.subscribeSettings(settings => {
     if (settings.commissionRate === undefined) return;
@@ -2426,6 +2535,10 @@ document.addEventListener('click', event => {
   }
   if (target.dataset.shareProduct) {
     shareProduct(target.dataset.shareProduct);
+    return;
+  }
+  if (target.dataset.shareArtist) {
+    shareArtist(target.dataset.shareArtist);
     return;
   }
   if (target.dataset.shareCopy) {

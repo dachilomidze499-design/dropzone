@@ -172,6 +172,8 @@ function userMarkup(user) {
   const banned = user.banned === true;
   const verified = user.verified === true;
   const vip = user.vip === true;
+  const vipplus = user.vipplus === true;
+  const foundingArtist = user.foundingArtist === true;
   const role = user.role === 'business' ? 'ხელოვანი / მაღაზია' : 'მყიდველი / კერძო პირი';
   const socials = user.socials && typeof user.socials === 'object' ? user.socials : {};
   const profileDetails = [
@@ -192,6 +194,8 @@ function userMarkup(user) {
         <span class="${banned ? 'is-banned' : 'is-active'}">${banned ? 'დაბლოკილი' : 'აქტიური'}</span>
         ${verified ? '<span>ვერიფიცირებული</span>' : ''}
         ${vip ? '<span>VIP</span>' : ''}
+        ${vipplus ? '<span>VIP+</span>' : ''}
+        ${foundingArtist ? '<span>Founding Artist</span>' : ''}
         ${user.bonusTier && user.bonusTier !== 'none' ? `<span>Bonus ${escapeAdminHTML(user.bonusTier)}</span>` : ''}
         ${Number(user.freeBoosts || 0) > 0 ? `<span>${Number(user.freeBoosts)} უფასო Boost</span>` : ''}
       </div>
@@ -199,6 +203,8 @@ function userMarkup(user) {
     <div class="admin-user-actions">
       <button type="button" class="admin-verify" data-user-action="verified" data-user-id="${id}" data-user-collection="${collection}" data-user-value="${!verified}">${verified ? 'ვერიფიკაციის მოხსნა' : 'ვერიფიკაცია'}</button>
       <button type="button" class="admin-verify" data-user-action="vip" data-user-id="${id}" data-user-collection="${collection}" data-user-value="${!vip}">${vip ? 'VIP-ის მოხსნა' : 'VIP მინიჭება'}</button>
+      <button type="button" class="admin-verify" data-user-action="vipplus" data-user-id="${id}" data-user-collection="${collection}" data-user-value="${!vipplus}">${vipplus ? 'VIP+-ის მოხსნა' : 'VIP+ მინიჭება'}</button>
+      <button type="button" class="admin-verify" data-user-action="foundingArtist" data-user-id="${id}" data-user-collection="${collection}" data-user-value="${!foundingArtist}">${foundingArtist ? 'Founding Artist-ის მოხსნა' : 'Founding Artist მინიჭება'}</button>
       <button type="button" class="admin-delete" data-user-action="banned" data-user-id="${id}" data-user-collection="${collection}" data-user-value="${!banned}">${banned ? 'განბლოკვა' : 'დაბლოკვა'}</button>
     </div>
     ${user.role === 'business' && user.profileCollection === 'users' ? `<form class="admin-bonus-form" data-user-id="${id}" data-user-collection="${collection}">
