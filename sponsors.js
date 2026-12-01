@@ -3,6 +3,8 @@
   const featuredRoot = document.getElementById('featured-partner-content');
   const sponsorsRoot = document.getElementById('sponsor-grid');
   const defaultPartnerName = 'უცხო ენების უმაღლესი სკოლა ნინო';
+  const sponsorReplacementLogo = 'assets/dropzone-sponsor-logo.png';
+  const ninoLogo = 'assets/nino-school-logo.png';
   const languageKey = 'dz-language';
   const supportedLanguages = ['ka', 'en', 'ru'];
   const copy = {
@@ -351,7 +353,10 @@
     const rawName = sponsor?.name || partner.partnerName || defaultPartnerName;
     const name = rawName === defaultPartnerName ? copy[language].defaultPartnerName : rawName;
     const description = partner.partnerDescription || sponsor?.description || copy[language].thanks;
-    const logoUrl = partner.partnerLogoUrl || sponsor?.logoUrl || 'assets/nino-school-logo.png';
+    const isNino = /nino|ნინო/i.test(name);
+    const logoUrl = isNino
+      ? (partner.partnerLogoUrl || sponsor?.logoUrl || ninoLogo)
+      : sponsorReplacementLogo;
     const websiteUrl = safeLink(partner.partnerWebsiteUrl || sponsor?.websiteUrl);
     const image = logoUrl
       ? `<img class="featured-partner-logo" src="${escapeHTML(logoUrl)}" alt="${escapeHTML(name)}">`
@@ -377,9 +382,11 @@
     const otherSponsors = sponsors.filter(item => item.active === true && item.id !== featuredSponsor()?.id);
     sponsorsRoot.innerHTML = otherSponsors.length ? otherSponsors.map(item => {
       const url = safeLink(item.websiteUrl);
-      const media = item.logoUrl
-        ? `<img src="${escapeHTML(item.logoUrl)}" alt="${escapeHTML(item.name)}" loading="lazy">`
-        : `<span class="sponsor-placeholder" aria-hidden="true">${escapeHTML(String(item.name || 'D').slice(0, 1).toUpperCase())}</span>`;
+      const isNino = /nino|ნინო/i.test(String(item.name || ''));
+      const logoUrl = isNino
+        ? (item.logoUrl || ninoLogo)
+        : sponsorReplacementLogo;
+      const media = `<img class="${isNino ? 'nino-sponsor-logo' : 'replacement-sponsor-logo'}" src="${escapeHTML(logoUrl)}" alt="${escapeHTML(item.name)}" loading="lazy">`;
       return `<article class="sponsor-card">
         <div class="sponsor-card-mark">${media}<span class="sponsor-tier">${escapeHTML(item.tier || copy[language].partner)}</span></div>
         <div class="sponsor-card-copy"><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.description || '')}</p>

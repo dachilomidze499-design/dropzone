@@ -168,7 +168,9 @@ body[data-theme="light"] .sponsors-page { padding-top: 42px; padding-bottom: 86p
 .sponsor-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); background: rgba(255,255,255,.52); transition: transform .2s,border-color .2s,box-shadow .2s; }
 .sponsor-card:hover { transform: translateY(-3px); border-color: var(--orange); box-shadow: 0 16px 35px rgba(17,17,17,.08); }
 .sponsor-card-mark { height: 170px; position: relative; display: grid; place-items: center; overflow: hidden; background: rgba(17,17,17,.04); }
-.sponsor-card-mark img { width: 100%; height: 100%; object-fit: contain; padding: 22px; }
+.sponsor-card-mark img { width: 126px; height: 126px; object-fit: cover; padding: 0; }
+.sponsor-card-mark img.replacement-sponsor-logo { border: 1px solid var(--line); border-radius: 50%; background: #F3EEE3; box-shadow: 0 8px 22px rgba(17,17,17,.08); }
+.sponsor-card-mark img.nino-sponsor-logo { width: 100%; height: 100%; object-fit: contain; padding: 22px; }
 .sponsor-placeholder { display: grid; width: 70px; height: 70px; place-items: center; border: 1px solid var(--line); color: var(--orange); font: 600 32px var(--display); }
 .sponsor-tier { position: absolute; top: 12px; left: 12px; padding: 5px 8px; background: #111111; color: #F3EEE3; font-size: 8px; letter-spacing: .8px; }
 .sponsor-card-copy { padding: 17px; }
@@ -190,6 +192,7 @@ body[data-theme="light"] .sponsors-page { padding-top: 42px; padding-bottom: 86p
   .featured-partner-content { align-items: flex-start; flex-direction: column; }
   .sponsor-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .sponsor-card-mark { height: 120px; }
+  .sponsor-card-mark img.replacement-sponsor-logo { width: 92px; height: 92px; }
   .sponsor-card-copy { padding: 11px; }
   .sponsor-card-copy h3 { font-size: 14px; }
   .sponsor-card-copy p { font-size: 9px; }

@@ -26,7 +26,10 @@
     const name = String(config.partnerName || defaultName);
     title.textContent = name;
     description.textContent = String(config.partnerDescription || 'მადლობა მხარდაჭერისა და პარტნიორობისთვის.');
-    const logoUrl = String(config.partnerLogoUrl || 'assets/nino-school-logo.png');
+    const isNino = /nino|ნინო/i.test(name);
+    const logoUrl = isNino
+      ? String(config.partnerLogoUrl || 'assets/nino-school-logo.png')
+      : 'assets/dropzone-sponsor-logo.png';
     logo.src = logoUrl;
     logo.alt = `${name} — ლოგო`;
     if (bannerLogo) {
