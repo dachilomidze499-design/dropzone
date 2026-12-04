@@ -8,6 +8,7 @@ const usersFilter = document.getElementById('admin-users-filter');
 const usersMessage = document.getElementById('admin-users-message');
 const connectionLabel = document.getElementById('admin-connection');
 const commissionForm = document.getElementById('commission-form');
+const deliverySettingsForm = document.getElementById('delivery-settings-form');
 const pinCard = document.getElementById('admin-pin-card');
 const pinForm = document.getElementById('admin-pin-form');
 const pinMessage = document.getElementById('admin-pin-message');
@@ -76,6 +77,13 @@ document.addEventListener('dropzone-admin-session-expired', () => {
 commissionForm.elements.commissionRate.value = '12';
 commissionForm.elements.commissionRate.disabled = true;
 commissionForm.querySelector('button[type="submit"]').disabled = true;
+const defaultDeliverySettings = { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 };
+function showDeliverySettings(settings = defaultDeliverySettings) {
+  for (const [key, fallback] of Object.entries(defaultDeliverySettings)) {
+    deliverySettingsForm.elements[key].value = String(settings[key] === undefined ? fallback : settings[key]);
+  }
+}
+showDeliverySettings();
 
 function escapeAdminHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -413,6 +421,32 @@ commissionForm.addEventListener('submit', async event => {
   }
 });
 
+deliverySettingsForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = document.getElementById('delivery-settings-message');
+  const data = new FormData(deliverySettingsForm);
+  const settings = Object.fromEntries(Object.keys(defaultDeliverySettings).map(key => [key, Number(data.get(key))]));
+  if (['baseFee', 'perKmRate', 'fallbackRate'].some(key =>
+    !Number.isFinite(settings[key]) || settings[key] < 0 || settings[key] > 100)
+    || !Number.isFinite(settings.sellerFeeCap) || settings.sellerFeeCap < 5 || settings.sellerFeeCap > 15) {
+    message.textContent = 'Courier-ის ტარიფები უნდა იყოს 0–100 ₾, Seller Delivery-ის ზღვარი კი 5–15 ₾.';
+    return;
+  }
+  const button = deliverySettingsForm.querySelector('[type="submit"]');
+  button.disabled = true;
+  try {
+    await adminApi.saveDeliverySettings(settings);
+    window.DropZoneDeliverySettings = settings;
+    window.localStorage.setItem('dz-delivery-settings', JSON.stringify(settings));
+    message.textContent = 'მიწოდების პარამეტრები შენახულია.';
+  } catch (error) {
+    console.error('Unable to save delivery settings.', error);
+    message.textContent = error.message || 'მიწოდების პარამეტრების შენახვა ვერ მოხერხდა.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
 pinForm.addEventListener('submit', async event => {
   event.preventDefault();
   const button = pinForm.querySelector('button[type="submit"]');
@@ -506,6 +540,14 @@ function startAdminDashboard() {
     renderPayments();
   }, handleAdminApiError);
   adminSettingsUnsubscribe = adminApi.subscribeSettings(settings => {
+    const deliverySettings = settings.deliverySettings || defaultDeliverySettings;
+    showDeliverySettings(deliverySettings);
+    window.DropZoneDeliverySettings = deliverySettings;
+    try {
+      window.localStorage.setItem('dz-delivery-settings', JSON.stringify(deliverySettings));
+    } catch (error) {
+      console.error('Unable to mirror delivery settings to this browser.', error);
+    }
     const savedRate = settings.commissionRate === undefined ? 12 : Number(settings.commissionRate);
     if (!Number.isFinite(savedRate) || savedRate < 0 || savedRate > 100) {
       handleAdminApiError(new Error('შენახული საკომისიოს მნიშვნელობა არასწორია.'));

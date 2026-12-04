@@ -250,7 +250,29 @@ body { font-variant-emoji: text; }
   will-change: width, transform;
 }
 .product-card-actions { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
-.product-card-actions .add-to-cart { flex: 1; min-width: 0; margin-top: 0; }
+.product-card-actions .button-primary { flex: 1; min-width: 0; margin-top: 0; }
+.payment-provider-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 14px; }
+.payment-provider-options .button { width: 100%; min-width: 0; padding-inline: 8px; border: 1px solid #C9B8AA; background: #F4EFE6; color: #29211D; font-size: 9px; line-height: 1.35; text-align: center; white-space: normal; }
+.payment-provider-options .button:hover,.payment-provider-options .button:focus-visible { border-color: #C85A32; background: #C85A32; color: #fff; }
+.payment-provider-options .button:active { background: #A84626; color: #fff; }
+.payment-signin-prompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }
+.payment-signin-prompt p { margin: 0; color: #29211D; font-size: 9px; }
+.payment-signin-prompt .button { flex: 0 0 auto; margin: 0; padding: 8px 12px; font-size: 9px; }
+.modal.payment-confirmation-modal { border: 1px solid #C85A32; background: #F4EFE6; color: #29211D; }
+.payment-confirmation-modal .modal-content,.payment-confirmation-modal h2,.payment-confirmation-modal .eyebrow,
+.payment-confirmation-modal .modal-lead,.payment-confirmation-modal .demo-note { color: #29211D; }
+.payment-confirmation-modal .payment-confirmation { padding: 14px; border: 1px solid #E1D4C8; background: #FBF8F2; }
+.payment-confirmation-modal .payment-confirmation-breakdown { border-color: #E1D4C8; background: transparent; color: #29211D; }
+.payment-confirmation-total { border-top: 1px solid #C9B8AA; font-weight: 700; }
+.payment-confirmation-modal .button-primary,
+body[data-theme="light"] .payment-confirmation-modal .button-primary { background: #C85A32; color: #fff; }
+.payment-confirmation-modal .button-primary:hover { background: #A84626; color: #fff; }
+.payment-estimate { margin-block: 12px; padding: 10px 12px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }
+.payment-estimate p { color: #29211D; }
+.checkout-delivery-methods { display: grid; gap: 7px; margin: 8px 0; padding: 10px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }
+.checkout-delivery-methods legend { padding-inline: 5px; font-size: 9px; font-weight: 700; }
+.checkout-delivery-methods label { display: flex; align-items: center; gap: 8px; color: #29211D; font-size: 9px; }
+.checkout-delivery-methods input { accent-color: #C85A32; }
 .product-share-button--card { margin-left: auto; }
 .quick-actions .product-share-button--detail { margin-left: auto; }
 .product-rating,.review-summary,.review-item-heading { display: flex; align-items: center; gap: 7px; }

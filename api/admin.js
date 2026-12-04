@@ -213,7 +213,7 @@ function getTestStore() {
         profileCollection: 'users'
       }],
       userProfiles: [],
-      settings: { commissionRate: 12 },
+      settings: { commissionRate: 12, deliverySettings: { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 } },
       siteConfig: {
         partnerName: 'უცხო ენების უმაღლესი სკოლა ნინო',
         tickerMessage: 'DropZone-ს მხარს უჭერს უცხო ენების უმაღლესი სკოლა „ნინო“.'
@@ -465,6 +465,27 @@ async function saveCommissionRate(value, testMode) {
   return { saved: true };
 }
 
+async function saveDeliverySettings(value, testMode) {
+  const settings = requireObject(value, 'მიწოდების პარამეტრები');
+  const allowed = ['baseFee', 'perKmRate', 'fallbackRate', 'sellerFeeCap'];
+  if (Object.keys(settings).length !== allowed.length || allowed.some(key => !Object.hasOwn(settings, key))) {
+    throw apiError(400, 'invalid_delivery_settings', 'მიწოდების პარამეტრები არასრულია.');
+  }
+  const normalized = Object.fromEntries(allowed.map(key => [key, Number(settings[key])]));
+  if (['baseFee', 'perKmRate', 'fallbackRate'].some(key =>
+    !Number.isFinite(normalized[key]) || normalized[key] < 0 || normalized[key] > 100)
+    || !Number.isFinite(normalized.sellerFeeCap) || normalized.sellerFeeCap < 5 || normalized.sellerFeeCap > 15) {
+    throw apiError(400, 'invalid_delivery_settings', 'Courier-ის ტარიფები უნდა იყოს 0–100 ₾, Seller Delivery-ის ზღვარი კი 5–15 ₾.');
+  }
+  if (testMode) getTestStore().settings = { ...getTestStore().settings, deliverySettings: normalized };
+  else {
+    const { db } = getFirebaseServices();
+    await db.collection('settings').doc('platform').set({ deliverySettings: normalized, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
+  await writeAudit('update-delivery-settings', 'settings', 'platform', normalized, testMode);
+  return { saved: true };
+}
+
 async function updateOrderStatus(idValue, status, testMode) {
   const id = requireRecordId(idValue);
   if (!['shipped', 'delivered'].includes(status)) throw apiError(400, 'invalid_order_status', 'შეკვეთის სტატუსი არასწორია.');
@@ -694,6 +715,8 @@ async function executeAction(action, body, testMode) {
       return updatePayment(body.id, body.status, testMode);
     case 'save-commission':
       return saveCommissionRate(body.rate, testMode);
+    case 'save-delivery-settings':
+      return saveDeliverySettings(body.settings, testMode);
     case 'update-order':
       return updateOrderStatus(body.id, body.status, testMode);
     case 'approve-vendor':

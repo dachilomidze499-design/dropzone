@@ -112,6 +112,21 @@
     root.innerHTML = state.orders.length ? state.orders.map(order => {
       const status = labels[order.status] ? order.status : 'pending';
       const items = (order.items || []).map(item => `<span>${escape(item.name)} · ${amount(item.price)}</span>`).join('');
+      const origin = order.originLocation && typeof order.originLocation === 'object'
+        ? [order.originLocation.city, order.originLocation.district, order.originLocation.address].filter(Boolean).join(', ')
+        : '—';
+      const destination = order.deliveryLocation && typeof order.deliveryLocation === 'object'
+        ? [order.deliveryLocation.city, order.deliveryLocation.district, order.deliveryLocation.address].filter(Boolean).join(', ')
+        : order.deliveryAddress || '—';
+      const method = ['DropZone Courier', 'Seller Delivery'].includes(order.deliveryMethod) ? order.deliveryMethod : '—';
+      const sellerBadges = Array.isArray(order.sellerBadges) ? order.sellerBadges.filter(badge =>
+        ['Founding Artist', 'VIP', 'VIP+'].includes(badge)) : [];
+      const subtotal = Number.isFinite(Number(order.itemSubtotal))
+        ? Number(order.itemSubtotal)
+        : (order.items || []).reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+      const deliveryFee = Number.isFinite(Number(order.deliveryFee)) ? Number(order.deliveryFee) : 0;
+      const distance = order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null
+        && Number.isFinite(Number(order.deliveryDistanceKm)) ? `${Number(order.deliveryDistanceKm)} კმ` : '—';
       const next = status === 'pending' ? 'shipped' : status === 'shipped' ? 'delivered' : '';
       const actionLabel = next === 'shipped' ? 'გამოგზავნილად მონიშვნა' : 'ჩაბარებულად მონიშვნა';
       return `<article class="admin-listing-row admin-order-row">
@@ -119,8 +134,15 @@
           <small>${escape(order.buyerName)} · ${escape(order.buyerEmail)} · ${escape(order.buyerPhone)}</small>
           <small>მისამართი: ${escape(order.deliveryAddress)}</small>
           <small>ხელოვანი: ${escape(order.sellerId)} · ${dateText(order.createdAt)} · <span class="order-status-badge status-${status}">${labels[status]}</span></small>
+          <div class="admin-order-delivery">
+            <span class="delivery-method-badge">${escape(method)}</span>
+            <div class="artist-badges">${sellerBadges.map(badge => `<span class="artist-badge">${escape(badge)}</span>`).join('')}</div>
+            <small>ნივთები: ${amount(subtotal)} · მიწოდება: ${amount(deliveryFee)} · ჯამი: ${amount(order.total)}</small>
+            <small>წარმოშობა: ${escape(origin)} · დანიშნულება: ${escape(destination)}</small>
+            <small>მანძილი: ${escape(distance)} · საკომისიო: ${order.commission === undefined ? '—' : amount(order.commission)}</small>
+          </div>
           <div class="admin-order-items">${items}</div>
-          <small>სატესტო გადახდა — რეალური თანხა არ ჩამოჭრილა.</small>
+          <small>${order.paymentStatus === 'pending' ? 'გადახდა არ არის დამუშავებული.' : 'სატესტო გადახდა — რეალური თანხა არ ჩამოჭრილა.'}</small>
           ${next ? `<button type="button" class="admin-verify" data-order-status="${escape(order.id)}" data-next-status="${next}">${actionLabel}</button>` : `<small>Escrow hold: ${dateText(order.releaseAt)} · ${escape(order.escrowStatus || '')}</small>`}
         </div>
       </article>`;

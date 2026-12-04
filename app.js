@@ -8,6 +8,56 @@ const translations = {
 const textBook = {};
 const addTranslation = (ka, en, ru) => { textBook[ka] = { ka, en, ru }; };
 [
+  ['შეკვეთა','Order','Заказать'],
+  ['მიწოდების ვარიანტები შეკვეთისას','Delivery options available at checkout','Варианты доставки при оформлении'],
+  ['ქალაქი','City','Город'],
+  ['უბანი / მისამართი','District / address','Район / адрес'],
+  ['უბანი (არასავალდებულო)','District (optional)','Район (необязательно)'],
+  ['განედი','Latitude','Широта'],
+  ['გრძედი','Longitude','Долгота'],
+  ['ნივთის ფასი','Item price','Цена товара'],
+  ['მიწოდების საფასური','Delivery fee','Стоимость доставки'],
+  ['მიწოდების მეთოდი','Delivery method','Способ доставки'],
+  ['საბოლოო ჯამი','Final total','Итого'],
+  ['სავარაუდო მანძილი','Estimated distance','Расстояние (оценка)'],
+  ['შეკვეთის კოდი','Order reference','Номер заказа'],
+  ['მოლოდინშია','Pending','Ожидает'],
+  ['წარმოშობის მდებარეობა','Origin location','Место отправления'],
+  ['მიმღების მდებარეობა','Destination','Место получения'],
+  ['მდებარეობა მითითებული არ არის','Location not provided','Местоположение не указано'],
+  ['ქალაქის მითითება საჭიროა მანძილის შესაფასებლად','Enter a city to estimate distance','Укажите город для оценки расстояния'],
+  ['გამოიყენე ჩემი ამჟამინდელი მდებარეობა','Use my current location','Использовать моё местоположение'],
+  ['სწრაფი ქალაქი / რეგიონი','Quick city / region','Быстрый выбор города / региона'],
+  ['სწრაფი უბანი','Quick district','Быстрый выбор района'],
+  ['ქალაქი / რეგიონი აირჩიე','Choose a city / region','Выберите город / регион'],
+  ['უბანი აირჩიე','Choose a district','Выберите район'],
+  ['ქალაქები','Cities','Города'],
+  ['რეგიონები / ზონები','Regions / zones','Регионы / зоны'],
+  ['ქალაქის ცენტრი','City center','Центр города'],
+  ['მდებარეობის პოვნა მიმდინარეობს…','Finding your location…','Определяем ваше местоположение…'],
+  ['მდებარეობა განახლდა. საჭიროების შემთხვევაში ქუჩის მისამართიც შეავსე.','Location updated. Add a street address if needed.','Местоположение обновлено. При необходимости укажите улицу.'],
+  ['კოორდინატები განახლდა. ქალაქი აირჩიე სწრაფი სიიდან.','Coordinates updated. Choose a city from the quick list.','Координаты обновлены. Выберите город из списка.'],
+  ['მდებარეობაზე წვდომა უარყოფილია. აირჩიე ქალაქი ან შეავსე მისამართი.','Location access was denied. Choose a city or enter an address.','Доступ к местоположению запрещён. Выберите город или введите адрес.'],
+  ['მდებარეობის განსაზღვრას დიდი დრო დასჭირდა. აირჩიე ქალაქი ან სცადე თავიდან.','Location lookup timed out. Choose a city or try again.','Время поиска истекло. Выберите город или попробуйте ещё раз.'],
+  ['მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.','Could not detect location. Choose a city or enter an address.','Не удалось определить местоположение. Выберите город или введите адрес.'],
+  ['თბილისი','Tbilisi','Тбилиси'],['ბათუმი','Batumi','Батуми'],['ქუთაისი','Kutaisi','Кутаиси'],
+  ['რუსთავი','Rustavi','Рустави'],['ზუგდიდი','Zugdidi','Зугдиди'],['ფოთი','Poti','Поти'],
+  ['გორი','Gori','Гори'],['თელავი','Telavi','Телави'],['ოზურგეთი','Ozurgeti','Озургети'],
+  ['ახალციხე','Akhaltsikhe','Ахалцихе'],['ბორჯომი','Borjomi','Боржоми'],['მცხეთა','Mtskheta','Мцхета'],
+  ['იმერეთი','Imereti','Имерети'],['სამეგრელო','Samegrelo','Самегрело'],['აჭარა','Adjara','Аджария'],
+  ['გურია','Guria','Гурия'],['კახეთი','Kakheti','Кахетия'],['ქვემო ქართლი','Kvemo Kartli','Квемо-Картли'],
+  ['სამცხე-ჯავახეთი','Samtskhe-Javakheti','Самцхе-Джавахети'],['მთიანი რეგიონი','Mountain region','Горный регион'],
+  ['ვაკე','Vake','Ваке'],['საბურთალო','Saburtalo','Сабуртало'],['მთაწმინდა','Mtatsminda','Мтацминда'],
+  ['ისანი','Isani','Исани'],['გლდანი','Gldani','Глдани'],['დიდუბე','Didube','Дидубе'],
+  ['სამგორი','Samgori','Самгори'],['ჩუღურეთი','Chughureti','Чугурети'],
+  ['თიბისი ბანკი (TBC)','TBC Bank','TBC Bank'],
+  ['საქართველოს ბანკი (BOG)','Bank of Georgia (BOG)','Банк Грузии (BOG)'],
+  ['მიწოდების პარამეტრები','Delivery settings','Настройки доставки'],
+  ['გამოიყენე ჩემი ნაგულისხმევი მდებარეობა','Use my default location','Использовать моё местоположение'],
+  ['სხვა ადგილიდან გამოგზავნა','Ship from another location','Отправить из другого места'],
+  ['Seller Delivery-ის საფასური (₾)','Seller Delivery fee (GEL)','Стоимость доставки продавца (GEL)']
+].forEach(entry => addTranslation(...entry));
+[
   ['სიახლეები','News','Новости'],['მთავარი ნავიგაცია','Main navigation','Основная навигация'],['პროფილის გაზიარება','Share profile','Поделиться профилем'],['ბმული დაკოპირდა.','Link copied.','Ссылка скопирована.'],['პროფილი გასაზიარებლად მზადაა.','Profile ready to share.','Профиль готов к публикации.'],['Founding Artist','Founding Artist','Основатель'],['VIP+','VIP+','VIP+'],['VIP','VIP','VIP'],['კატეგორიები','Categories','Категории'],['ნივთების დალაგება','Sort listings','Сортировка товаров'],['ზომის ფილტრი','Size filter','Фильтр размера'],['მდგომარეობის ფილტრი','Condition filter','Фильтр состояния'],['MARKET / თბილისი','MARKET / Tbilisi','MARKET / Тбилиси'],['ახალი კოლექცია','New collection','Новая коллекция'],['ახლად დამატებული ნივთები','New arrivals','Новинки'],['PREMIUM აღმოჩენები','Premium highlights','Лучшие находки'],['გამორჩეული','Featured','Featured'],['აღმოჩენები','finds','finds'],['გამყიდველები','sellers','продавцы'],['ადგილობრივი','Local','Местные'],['უნივერსალური','One size','Универсальный размер'],['უფასო','Free','Бесплатно'],['VIP — 3 ₾ / 3 დღე','VIP — 3 GEL / 3 days','VIP — 3 ₾ / 3 дня'],['VIP+ — 7 ₾','VIP+ — 7 GEL','VIP+ — 7 ₾'],['PREMIUM — 15 ₾','PREMIUM — 15 GEL','PREMIUM — 15 ₾'],['ანგარიშის შექმნა','Create account','Создать аккаунт'],['მიწოდების მისამართი','Delivery address','Адрес доставки'],['განცხადების ტიპი','Listing type','Тип объявления'],['შესვლა / რეგისტრაცია','Sign in / Register','Войти / Регистрация'],
   ['მთავარი','Home','Главная'],['ჩვენ შესახებ','About us','О нас'],['კონტაქტი','Contact','Контакты'],['შესვლა / რეგისტრაცია','Sign in / Register','Войти / Регистрация'],['ბალანსი:','Balance:','Баланс:'],['ფავორიტები','Favorites','Избранное'],['კალათა','Cart','Корзина'],['მენიუს გახსნა','Open menu','Открыть меню'],['ენის არჩევა','Choose language','Выбрать язык'],
   ['მეორადი. უნიკალური. შენი.','Pre-loved. Unique. Yours.','Вторичное. Уникальное. Твоё.'],['შენი ქუჩა.','Your street.','Твоя улица.'],['შენი სტილი.','Your style.','Твой стиль.'],['იპოვე ვინტაჟური აღმოჩენები, იშვიათი სნიქერები და ბრენდული ნივთები ქართველი გამყიდველებისგან.','Find vintage gems, rare sneakers and branded pieces from local sellers.','Находи винтажные вещи, редкие кроссовки и брендовую одежду у местных продавцов.'],['კოლექციის ნახვა','Explore collection','Смотреть коллекцию'],['ნივთის დამატება','List an item','Добавить товар'],['შენი შემდეგი','Your next','Твоя следующая'],['ფავორიტი აქაა','favorite is here','находка здесь'],['შეარჩიე შენი აღმოჩენა','Find your next gem','Найди свою находку'],['ახლად დამატებული','Recently listed','Недавно добавлено'],['ნივთები','items','товаров'],['შენც გაყიდე','Sell with us','Продавай с нами'],['მოძებნე ბრენდი ან ნივთი...','Search a brand or item...','Найти бренд или товар...'],['ნივთის ძიება','Search items','Поиск товаров'],['ზომა','Size','Размер'],['მდგომარეობა','Condition','Состояние'],['ყველა','All','Все'],['ახალი','New','Новое'],['მეორადი','Pre-owned','Б/у'],['დალაგება','Sort by','Сортировка'],['უახლესი','Newest','Сначала новые'],['ფასი: დაბლიდან','Price: low to high','Цена: по возрастанию'],['ფასი: მაღლიდან','Price: high to low','Цена: по убыванию'],['ფეხსაცმელი','Shoes','Обувь'],['მაისურები','T-shirts','Футболки'],['შარვლები','Trousers','Брюки'],['ჰუდები','Hoodies','Худи'],['ქურთუკები','Jackets','Куртки'],['აქსესუარები','Accessories','Аксессуары'],['აქტიური განცხადებები','Active listings','Активные объявления'],['ასეთი ნივთი ჯერ ვერ ვიპოვეთ','No items found','Ничего не найдено'],['სცადე სხვა სიტყვა ან შეცვალე ფილტრი.','Try another search or change the filters.','Попробуй другой запрос или измени фильтры.'],['ფილტრების გასუფთავება','Clear filters','Сбросить фильтры'],['ნივთები განახლებულია ყოველდღე','New finds added daily','Новые находки каждый день'],['შენი კარადა, შენი შესაძლებლობა','Your closet, your opportunity','Твой гардероб — твоя возможность'],['მიეცი ნივთებს','Give your pieces','Дай вещам'],['მეორე სიცოცხლე.','a second life.','вторую жизнь.'],['გაყიდე ის, რასაც აღარ იცვამ. იპოვე ადამიანი, ვისთვისაც ეს ნივთი ზუსტად ისაა.','Sell what you no longer wear. Find someone who has been looking for exactly that piece.','Продай то, что больше не носишь. Найди того, кто давно искал именно эту вещь.'],['ქუჩის სტილი, რომელსაც','Streetwear with','Уличный стиль со'],['საკუთარი ისტორია აქვს.','a story of its own.','своей историей.'],['ჩვენ შესახებ','About us','О нас'],['კონტაქტი','Contact','Контакты'],['ინსტაგრამი','Instagram','Инстаграм'],['ფეისბუქი','Facebook','Фейсбук'],['შიდა ბალანსი','Wallet balance','Внутренний баланс'],['მიმდინარე ბალანსი:','Current balance:','Текущий баланс:'],['შესავსები თანხა (₾)','Amount to add (GEL)','Сумма пополнения (₾)'],['ბალანსის შევსება','Add funds','Пополнить баланс'],['გამყიდველის პაკეტები','Seller plans','Тарифы продавца'],['5 განცხადება','5 listings','5 объявлений'],['კერძო პირისთვის','For individuals','Для частных лиц'],['ულიმიტო / 1 თვე','Unlimited / 1 month','Безлимит / 1 месяц'],['მაღაზიის პაკეტი','Store plan','Тариф магазина'],['100 განცხადება + დადასტურებული ბეჯი','100 listings + verified badge','100 объявлений + значок проверки'],['არჩევა','Select','Выбрать'],['ეს დემო ვერსიაა. ბალანსი და პაკეტის გააქტიურება მხოლოდ ამ ბრაუზერში ინახება.','Demo only. Balance and plans are stored in this browser only.','Демо-версия. Баланс и тарифы сохраняются только в этом браузере.'],['განცხადების დამატება','List an item','Добавить объявление'],['კალათაში დამატება','Add to cart','В корзину'],['ფასზე შევაჭრება','Make an offer','Предложить цену'],['ნივთის დეტალები','Item details','Подробности товара'],['შეკვეთის გაფორმება','Checkout','Оформление заказа'],['გადახდის მეთოდი','Payment method','Способ оплаты'],['ბარათით გადახდა','Pay by card','Оплата картой'],['კურიერთან გადახდა','Cash on delivery','Оплата курьеру'],['ბარათის ნომერი','Card number','Номер карты'],['ვადა','Expiry date','Срок действия'],['უსაფრთხოების კოდი','Security code','Код безопасности'],['შეკვეთის დადასტურება','Place order','Подтвердить заказ'],['შეკვეთა წარმატებით განხორციელდა!','Order placed successfully!','Заказ успешно оформлен!'],['შეთავაზების გაგზავნა','Send offer','Отправить предложение'],['დახურვა','Close','Закрыть'],['კერძო პირი','Individual seller','Частный продавец'],['კომპანია / მაღაზია','Company / Store','Компания / Магазин'],['ტელეფონი','Phone','Телефон'],['ელ. ფოსტა','Email','Электронная почта'],['შოურუმის მისამართი','Showroom address','Адрес шоурума'],['ინსტაგრამის ბმული','Instagram link','Ссылка на Instagram'],['ტიქტოკის ბმული','TikTok link','Ссылка на TikTok'],['ფეისბუქის ბმული','Facebook link','Ссылка на Facebook'],['WhatsApp-ის ბმული','WhatsApp link','Ссылка на WhatsApp'],['ვებგვერდის ბმული','Website link','Ссылка на сайт'],['VIP დაწინაურება','VIP boost','Продвижение VIP'],['PREMIUM აღმოჩენები','PREMIUM drops','PREMIUM-находки'],['პრემიუმ ნივთები','Premium items','Премиум-товары'],  ['დადასტურებული მაღაზია','Verified Store','Проверенный магазин'],['კერძო პირი','Individual seller','Частный продавец'],['განცხადება წარმატებით დაემატა!','Listing added successfully!','Объявление успешно добавлено!']
@@ -491,7 +541,6 @@ addTranslation('მიწერე ავტორს', 'Message the seller', '�
 addTranslation('შეტყობინება', 'Message', 'Сообщение');
 addTranslation('შეტყობინების გაგზავნა', 'Send message', 'Отправить сообщение');
 addTranslation('ჩატის ჩატვირთვა…', 'Loading chat…', 'Загрузка чата…');
-const PLATFORM_IBAN = 'GE79BG000000058032672';
 const storage = {
   read(key, fallback) {
     try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); }
@@ -543,7 +592,6 @@ storage.write('dz_listings', state.userProducts);
 // ფინანსური ჩანაწერები ინახება ლოკალურად; ბარათის მონაცემები არასოდეს ინახება.
 let transactions = storage.read('dz-transactions', []);
 let payoutRequests = storage.read('dz-payout-requests', []);
-let paymentRequests = storage.read('dz-payment-requests', []);
 let sellerBalances = storage.read('dz-seller-balances', {});
 let users = storage.read('dz-users', []);
 let notifications = storage.read('dz-notifications', []);
@@ -573,7 +621,6 @@ if (savedAccount && !users.some(user => user.email === savedAccount.email)) {
 function saveFinance() {
   storage.write('dz-transactions', transactions);
   storage.write('dz-payout-requests', payoutRequests);
-  storage.write('dz-payment-requests', paymentRequests);
   storage.write('dz-seller-balances', sellerBalances);
 }
 function recordTransaction(type, amount, details = {}) {
@@ -584,129 +631,339 @@ let activePayment = null;
 let checkoutQueue = [];
 let checkoutBuyer = null;
 let activePromo = null;
+let pendingPaymentAuth = null;
 function validGeorgianIban(value) {
   return /^GE\d{2}[A-Z]{2}\d{15,16}$/.test(String(value || '').replace(/\s/g, '').toUpperCase());
 }
 async function openPaymentRequest(type, amount, details = {}, orderId = `DZ-${type.toUpperCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`) {
-  const recipientIban = type === 'order' ? String(details.sellerIban || PLATFORM_IBAN).replace(/\s/g, '').toUpperCase() : PLATFORM_IBAN;
-  if (!Number.isFinite(Number(amount)) || Number(amount) <= 0 || !validGeorgianIban(recipientIban)) {
-    showToast(type === 'order' ? tr('ამ ნივთის გამყიდველს ჯერ არ აქვს მითითებული IBAN.') : tr('შეამოწმე თანხა და IBAN'));
+  if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+    showToast('შეკვეთის თანხა არასწორია.');
     return;
   }
-  if (type === 'order' && firebaseApi) {
-    try {
-      applyCommissionRate(await firebaseApi.getCommissionRate());
-    } catch (error) {
-      console.error('Unable to load the shared commission rate.', error);
-      showToast(error.message || 'საკომისიოს პარამეტრის ჩატვირთვა ვერ მოხერხდა.');
-      return;
-    }
-  }
-  activePayment = { type, amount: Number(amount), details, orderId, recipientIban };
+  activePayment = { type, amount: Number(amount), details, orderId, idempotencyKey: crypto.randomUUID().replace(/-/g, '') };
   const names = (details.productIds || []).map(id => allProducts.find(product => String(product.id) === String(id))?.name).filter(Boolean);
   const summary = type === 'order' ? names.join(', ') : type === 'topup' ? tr('შიდა ბალანსის შევსება') : type === 'package' ? tr('პაკეტის შეძენა') : type === 'boost' ? tr('განცხადების დაწინაურება') : tr('შეკვეთა');
-  const commission = type === 'order' ? amount * commissionRate / 100 : 0;
-  const sellerNet = amount - commission;
-  openModal(tr('გადახდის დადასტურება'), `<p class="modal-lead">${escapeHTML(summary)} · <strong>${money(amount)}</strong></p><p class="demo-note">სატესტო გადახდის სიმულაციაა — თანხა რეალურად არ ჩამოიჭრება და ბანკში არ გადაირიცხება. ბარათის მონაცემები ამ საიტზე არ შეგყავს და არ ინახება.</p>${type === 'order' ? `<div class="payment-instructions" data-commission-preview><p>საკომისიო (${commissionRate}%)<strong data-commission-amount>${money(commission)}</strong></p><p>გამყიდველის წილი<strong data-seller-net>${money(sellerNet)}</strong></p><p>საკომისიოს მიმღები<strong>${escapeHTML(PLATFORM_IBAN)}</strong></p></div>` : ''}<button class="button button-primary" data-simulate-payment type="button">გადახდის სიმულაცია <span>↗</span></button><p class="demo-note">რეალური ბარათით გადახდისა და ავტომატური საბანკო განაწილებისთვის საჭიროა სერვერზე განთავსებული გადახდის პროვაიდერის ინტეგრაცია. Checkout-ის ეს დემო რეალურ თანხებს არ ამუშავებს.</p>`);
+  const itemSubtotal = type === 'order'
+    ? (details.productIds || []).reduce((total, id) => {
+      const product = allProducts.find(candidate => String(candidate.id) === String(id));
+      return total + (product ? Number(product.price) : 0);
+    }, 0)
+    : Number(amount);
+  const rows = type === 'order'
+    ? `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong>${money(itemSubtotal)}</strong></p><p><span>მიწოდების საფასური</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(details.deliveryFee)}</strong></p><p><span>საბოლოო ჯამი</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(itemSubtotal + Number(details.deliveryFee))}</strong></p></div>`
+    : `<p class="modal-lead">${escapeHTML(summary)} · <strong>${money(amount)}</strong></p>`;
+  const signInPrompt = firebaseApi?.getCurrentUser() ? '' : `<div class="payment-signin-prompt" data-payment-signin-prompt><p>გადახდის გასაგრძელებლად შედი Firebase ანგარიშში.</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
+  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, type === 'order' ? 'payment-confirmation-modal' : '');
 }
-async function completeSimulatedPayment() {
+function bankPaymentPayload(payment) {
+  if (payment.type === 'order') {
+    return {
+      type: 'PRODUCT_PURCHASE',
+      productIds: payment.details.productIds || [],
+      deliveryMethod: payment.details.deliveryMethod || 'courier',
+      buyer: payment.details.buyer || {},
+      destination: payment.details.destination || {
+        city: payment.details.buyer?.city,
+        district: payment.details.buyer?.district || '',
+        address: payment.details.buyer?.address
+      }
+    };
+  }
+  if (payment.type === 'boost') return { type: 'LISTING_BOOST', productId: payment.details.productId, tier: payment.details.tier };
+  if (payment.type === 'package') return { type: 'PLAN_UPGRADE', plan: payment.details.package };
+  if (payment.type === 'topup') return { type: 'BALANCE_TOPUP', amount: payment.amount };
+  if (payment.type === 'status') return { type: 'STATUS_UPGRADE', tier: payment.details.tier };
+  throw new Error('გადახდის ეს ტიპი მხარდაჭერილი არ არის.');
+}
+function showPaymentSignInPrompt(provider) {
   const payment = activePayment;
   if (!payment) return;
-  const submitButton = modalRoot.querySelector('[data-simulate-payment]');
-  if (submitButton) submitButton.disabled = true;
-  const request = {
-    id: `DZ-SIM-${Date.now()}`,
-    orderId: payment.orderId,
-    type: payment.type,
-    amount: payment.amount,
-    recipientIban: payment.recipientIban,
-    email: payment.details.email || payment.details.buyer?.email || currentUser()?.email || '',
-    details: payment.details,
-    date: new Date().toISOString(),
-    status: 'pending'
+  payment.provider = provider || payment.provider || '';
+  if (!modalRoot.querySelector('[data-payment-provider]')) {
+    openPaymentRequest(payment.type, payment.amount, payment.details, payment.orderId);
+    if (activePayment) activePayment.provider = payment.provider;
+  }
+  modalRoot.querySelector('[data-payment-signin]')?.focus();
+}
+function savePendingPaymentAuth() {
+  if (!activePayment) return;
+  pendingPaymentAuth = {
+    payment: {
+      type: activePayment.type,
+      amount: activePayment.amount,
+      details: { ...activePayment.details },
+      orderId: activePayment.orderId
+    },
+    provider: activePayment.provider || '',
+    checkoutQueue: checkoutQueue.map(order => ({
+      ...order,
+      productIds: Array.isArray(order.productIds) ? [...order.productIds] : []
+    })),
+    checkoutBuyer: checkoutBuyer ? { ...checkoutBuyer } : null
   };
-  try {
-    if (request.type === 'order' && firebaseApi) {
-      const authUser = firebaseApi.getCurrentUser();
-      const orderGroup = checkoutQueue[0];
-      const orderProducts = (orderGroup?.productIds || [])
-        .map(id => allProducts.find(product => String(product.id) === String(id)));
-      if (!authUser?.emailVerified || !checkoutBuyer) {
-        throw new Error('შეკვეთის ისტორიისთვის საჭიროა დადასტურებული Firebase ანგარიში.');
-      }
-      if (!orderGroup || !orderProducts.length || orderProducts.some(product => !product || product.itemStatus !== 'Available')) {
-        throw new Error('შეკვეთის ნივთი აღარ არის ხელმისაწვდომი. კალათა განაახლე.');
-      }
-      const savedOrder = await firebaseApi.createOrder({
-        id: request.orderId,
-        sellerId: orderGroup.sellerId,
-        items: orderProducts.map(product => ({
-          productId: product.id,
-          name: productName(product),
-          image: product.mediaUrl || product.image || '',
-          price: Number(product.price)
-        })),
-        total: payment.amount,
-        buyerName: checkoutBuyer.name,
-        buyerPhone: checkoutBuyer.phone,
-        deliveryAddress: checkoutBuyer.address
-      });
-      const sale = await firebaseApi.recordSimulatedSale(savedOrder.id);
-      applyCommissionRate(sale.commissionRate);
-    }
-    if (firebaseApi) await firebaseApi.recordSimulatedPayment(request);
-    approvePaymentRequest(request);
-    if (request.type === 'order' && !firebaseApi) {
-      const orderGroup = request.details;
-      const items = (orderGroup.productIds || []).map(id => allProducts.find(product => String(product.id) === String(id)))
-        .filter(Boolean)
-        .map(product => ({
-          productId: product.id,
-          name: productName(product),
-          image: product.mediaUrl || product.image || '',
-          price: Number(product.price)
-        }));
-      const orders = storage.read('dz-orders', []);
-      orders.unshift({
-        id: request.orderId,
-        buyerName: orderGroup.buyer?.name || '',
-        buyerEmail: orderGroup.buyer?.email || '',
-        buyerPhone: orderGroup.buyer?.phone || '',
-        deliveryAddress: orderGroup.buyer?.address || '',
-        sellerId: orderGroup.sellerId || '',
-        items,
-        total: request.amount,
-        paymentStatus: 'simulated',
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      });
-      storage.write('dz-orders', orders);
-    }
-    request.status = 'approved';
-    request.simulated = true;
-    paymentRequests.unshift(request);
-    saveFinance();
-  } catch (error) {
-    if (submitButton) submitButton.disabled = false;
-    console.error('Unable to complete simulated checkout.', error);
-    showToast(error.message || tr('გადახდის სიმულაცია ვერ შესრულდა.'));
+}
+async function resumePaymentAfterAuth(resume) {
+  if (!resume?.payment) return;
+  checkoutQueue = resume.checkoutQueue;
+  checkoutBuyer = resume.checkoutBuyer;
+  const payment = resume.payment;
+  await openPaymentRequest(payment.type, payment.amount, payment.details, payment.orderId);
+  if (!activePayment) return;
+  activePayment.provider = resume.provider;
+  const user = firebaseApi?.getCurrentUser();
+  if (resume.provider && user?.emailVerified) {
+    await requestBankConfirmation(resume.provider);
+  } else if (resume.provider && user && !user.emailVerified) {
+    const message = modalRoot.querySelector('[data-payment-message]');
+    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
+  }
+}
+async function firebasePaymentAuthorization(user) {
+  if (!user || typeof user.getIdToken !== 'function') {
+    throw new Error('Firebase ანგარიშში ხელახლა შედი და სცადე თავიდან.');
+  }
+  const idToken = await user.getIdToken();
+  if (typeof idToken !== 'string' || !idToken.trim()) {
+    throw new Error('Firebase სესიიდან ავტორიზაციის კოდი ვერ მივიღეთ. ხელახლა შედი ანგარიშში.');
+  }
+  return `Bearer ${idToken}`;
+}
+async function requestBankConfirmation(provider, checkoutForm = null) {
+  if (!['tbc', 'bog'].includes(provider) || !activePayment) return;
+  const payment = activePayment;
+  payment.provider = provider;
+  const authUser = firebaseApi?.getCurrentUser();
+  if (!authUser) {
+    showPaymentSignInPrompt(provider);
     return;
   }
-  activePayment = null;
-  if (request.type === 'order') {
-    const completedOrder = checkoutQueue.shift();
-    const paidIds = completedOrder?.productIds || [];
-    state.cart = state.cart.filter(item => !paidIds.some(id => String(id) === String(item.id)));
-    saveState();
-    updateHeader();
-    if (checkoutQueue.length) {
-      openNextCheckoutPayment();
+  if (!authUser.emailVerified) {
+    const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
+    return;
+  }
+  const buttons = [...modalRoot.querySelectorAll('[data-payment-provider]')];
+  const submit = checkoutForm?.querySelector('[type="submit"]');
+  const originalSubmitLabel = submit?.textContent || '';
+  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+  const providerButton = buttons.find(button => button.dataset.paymentProvider === provider);
+  const originalProviderButton = providerButton?.innerHTML || '';
+  buttons.forEach(button => { button.disabled = true; });
+  if (providerButton) {
+    providerButton.setAttribute('aria-busy', 'true');
+    providerButton.textContent = 'სერვერზე თანხა მოწმდება…';
+  }
+  if (submit) {
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    submit.textContent = 'სერვერზე თანხა მოწმდება…';
+  }
+  if (message) message.textContent = '';
+  try {
+    if (payment.type !== 'order') {
+      await completeBankPayment(provider);
       return;
     }
-    checkoutBuyer = null;
+    const response = await fetch(`/api/payments/${provider}/create`, {
+      method: 'POST',
+      headers: {
+        Authorization: await firebasePaymentAuthorization(authUser),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        ...bankPaymentPayload(payment),
+        idempotencyKey: payment.idempotencyKey,
+        intent: 'quote'
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.quoteToken || !result.breakdown) {
+      const quoteErrors = {
+        authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
+        invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
+        firebase_admin_not_configured: 'გადახდის სერვისი დროებით მიუწვდომელია.',
+        invalid_products: 'შეკვეთაში ნივთები არასწორადაა მითითებული.',
+        product_not_found: 'შეკვეთილი ნივთი აღარ მოიძებნა.',
+        product_unavailable: 'შეკვეთილი ნივთი აღარ არის ხელმისაწვდომი.',
+        mixed_sellers: 'შეკვეთაში ერთი გამყიდველის ნივთები უნდა იყოს.',
+        invalid_location: 'შეამოწმე მიწოდების მისამართი.',
+        invalid_coordinates: 'მიწოდების მდებარეობის კოორდინატები არასწორია.',
+        seller_delivery_unavailable: 'არჩეული Seller Delivery ამ ნივთისთვის მიუწვდომელია.',
+        invalid_seller_delivery_fee: 'Seller Delivery-ის საფასური ნივთებისთვის განსხვავდება ან არასწორია.'
+      };
+      throw new Error(quoteErrors[result.error] || 'სერვერზე შეკვეთის თანხის გადამოწმება ვერ მოხერხდა.');
+    }
+    const breakdown = result.breakdown;
+    const amounts = ['itemPrice', 'deliveryFee', 'platformCommission', 'sellerNetAmount', 'totalChargedAmount']
+      .map(key => Number(breakdown[key]));
+    const rate = Number(breakdown.commissionRate);
+    if (amounts.some(value => !Number.isFinite(value) || value < 0)
+      || !Number.isFinite(rate) || rate < 0 || rate > 100
+      || Math.round((amounts[0] + amounts[1]) * 100) !== Math.round(amounts[4] * 100)
+      || Math.round((amounts[2] + amounts[3]) * 100) !== Math.round(amounts[0] * 100)) {
+      throw new Error('სერვერისგან მიღებული შეკვეთის შეჯამება არასწორია.');
+    }
+    payment.provider = provider;
+    payment.quoteToken = result.quoteToken;
+    payment.quoteBreakdown = breakdown;
+    const bank = provider === 'tbc' ? 'თიბისი (TBC)' : 'საქართველოს ბანკი (BOG)';
+    openModal(tr('გადახდის დადასტურება'), `<div class="payment-confirmation">
+      <p class="modal-lead">არჩეული ბანკი: <strong>${bank}</strong></p>
+      <div class="delivery-summary payment-confirmation-breakdown">
+        <p><span>ნივთის ფასი</span><strong>${money(amounts[0])}</strong></p>
+        <p><span>მიწოდების საფასური</span><strong>${money(amounts[1])}</strong></p>
+        <p><span>პლატფორმის საკომისიო (${rate}%)</span><strong>${money(amounts[2])}</strong></p>
+        <p><span>გამყიდველის წმინდა წილი</span><strong>${money(amounts[3])}</strong></p>
+        <p class="payment-confirmation-total"><span>სულ ჩამოსაჭრელი თანხა</span><strong>${money(amounts[4])}</strong></p>
+      </div>
+      <p class="demo-note">ბარათის მონაცემები ან Face ID / Touch ID დადასტურება ხდება მხოლოდ ბანკის დაცულ გვერდზე ან მოწყობილობის ბანკის ავტორიზაციით. თანხა ჩამოიჭრება მხოლოდ ბანკში გადახდის დადასტურების შემდეგ.</p>
+      <p class="form-message" data-payment-message role="status" aria-live="polite"></p>
+      <button class="button button-primary full-button" type="button" data-payment-confirm="${provider}">დადასტურება და ${provider.toUpperCase()}-ზე გადასვლა <span>↗</span></button>
+    </div>`, 'payment-confirmation-modal');
+  } catch (error) {
+    console.error('Unable to verify checkout quote.', error);
+    if (message) message.textContent = error instanceof TypeError
+      ? 'გადახდის სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე ხელახლა.'
+      : error.message || 'გადახდის თანხის გადამოწმება ვერ მოხერხდა.';
+    buttons.forEach(button => {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    });
+    if (providerButton) providerButton.innerHTML = originalProviderButton;
+    if (submit) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
+      submit.textContent = originalSubmitLabel;
+    }
   }
-  openModal(tr('გადახდის დადასტურება'), `<p class="modal-lead">სიმულაცია წარმატებით დასრულდა · ${money(payment.amount)}</p><p class="demo-note">რეალური თანხა არ ჩამოჭრილა და საბანკო გადარიცხვა არ შესრულებულა.</p><button class="button button-primary" data-close-modal type="button">${escapeHTML(tr('დახურვა'))}</button>`);
+}
+async function completeBankPayment(provider, checkoutForm = null) {
+  if (!['tbc', 'bog'].includes(provider)) return;
+  const payment = activePayment;
+  if (!payment) return;
+  const authUser = firebaseApi?.getCurrentUser();
+  if (!authUser) {
+    showPaymentSignInPrompt(provider);
+    return;
+  }
+  if (!authUser.emailVerified) {
+    const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
+    return;
+  }
+  const buttons = [...modalRoot.querySelectorAll('[data-payment-provider], [data-payment-confirm]')];
+  const submit = checkoutForm?.querySelector('[type="submit"]');
+  const originalSubmitLabel = submit?.textContent || '';
+  const providerInputs = checkoutForm ? [...checkoutForm.querySelectorAll('[data-payment-method-radio]')] : [];
+  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+  const actionButton = modalRoot.querySelector('[data-payment-confirm]')
+    || buttons.find(button => button.dataset.paymentProvider === provider);
+  const originalActionButton = actionButton?.innerHTML || '';
+  buttons.forEach(button => { button.disabled = true; });
+  if (actionButton) {
+    actionButton.setAttribute('aria-busy', 'true');
+    actionButton.textContent = `${provider.toUpperCase()}-ის გადახდის გვერდი მზადდება…`;
+  }
+  providerInputs.forEach(input => { input.disabled = true; });
+  if (submit) {
+    submit.disabled = true;
+    submit.setAttribute('aria-busy', 'true');
+    submit.textContent = `${provider.toUpperCase()}-ის გადახდის გვერდი მზადდება…`;
+  }
+  if (message) message.textContent = '';
+  try {
+    const payload = bankPaymentPayload(payment);
+    const response = await fetch(`/api/payments/${provider}/create`, {
+      method: 'POST',
+      headers: {
+        Authorization: await firebasePaymentAuthorization(authUser),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        ...payload,
+        idempotencyKey: payment.idempotencyKey,
+        ...(payment.type === 'order' ? { intent: 'create', quoteToken: payment.quoteToken } : {})
+      })
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error('გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.');
+    }
+    if (!response.ok || !result.redirectUrl) {
+      const errorMessages = {
+        authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
+        invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
+        firebase_admin_not_configured: 'გადახდის სერვისი დროებით მიუწვდომელია.',
+        payment_provider_not_configured: 'არჩეული ბანკის გადახდა ამჟამად მიუწვდომელია.',
+        app_base_url_not_configured: 'გადახდის სერვისის მისამართი არ არის კონფიგურირებული.',
+        provider_auth_failed: 'ბანკთან კავშირი ვერ დამყარდა. სცადე მოგვიანებით.',
+        provider_request_failed: 'ბანკმა გადახდის მოთხოვნა ვერ დაამუშავა. სცადე მოგვიანებით.',
+        product_unavailable: 'შეკვეთილი ნივთი აღარ არის ხელმისაწვდომი.',
+        invalid_products: 'შეკვეთაში ნივთები არასწორადაა მითითებული.',
+        invalid_location: 'შეამოწმე მიწოდების მისამართი.',
+        invalid_coordinates: 'მიწოდების მდებარეობის კოორდინატები არასწორია.',
+        seller_delivery_unavailable: 'არჩეული Seller Delivery ამ ნივთისთვის მიუწვდომელია.',
+        invalid_seller_delivery_fee: 'გამყიდველის მიწოდების საფასური აღარ არის სწორი.',
+        invalid_payment_quote: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.',
+        payment_quote_changed: 'შეკვეთის თანხა შეიცვალა. ხელახლა შეამოწმე თანხა.',
+        payment_quote_expired: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.'
+      };
+      throw new Error(errorMessages[result.error] || 'გადახდის დაწყება ვერ მოხერხდა. შეამოწმე მონაცემები ან სცადე მოგვიანებით.');
+    }
+    payment.redirectUrl = result.redirectUrl;
+    const breakdown = result.breakdown || {};
+    const amounts = ['itemPrice', 'deliveryFee', 'platformCommission', 'sellerNetAmount', 'totalChargedAmount'].map(key => Number(breakdown[key]));
+    if (amounts.some(value => !Number.isFinite(value) || value < 0)) {
+      throw new Error('სერვერისგან მიღებული გადახდის შეჯამება არასწორია.');
+    }
+    if (payment.type === 'order') {
+      const commissionRate = Number(breakdown.commissionRate);
+      if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100
+        || Math.round((amounts[0] + amounts[1]) * 100) !== Math.round(amounts[4] * 100)
+        || Math.round((amounts[2] + amounts[3]) * 100) !== Math.round(amounts[0] * 100)) {
+        throw new Error('სერვერისგან მიღებული შეკვეთის შეჯამება არასწორია.');
+      }
+      if (!payment.quoteBreakdown
+        || amounts.some((value, index) => Math.round(value * 100) !== Math.round(Number([
+          payment.quoteBreakdown.itemPrice,
+          payment.quoteBreakdown.deliveryFee,
+          payment.quoteBreakdown.platformCommission,
+          payment.quoteBreakdown.sellerNetAmount,
+          payment.quoteBreakdown.totalChargedAmount
+        ][index]) * 100))) {
+        throw new Error('შეკვეთის თანხა შეიცვალა. ახალი შეჯამება შეამოწმე ხელახლა.');
+      }
+      window.location.assign(result.redirectUrl);
+      return;
+    }
+    const totalLabel = payment.type === 'order' ? 'საბოლოო ჩამოჭრა' : 'სულ გადასახდელი';
+    const summaryRows = payment.type === 'order'
+      ? `<p><span>ნივთის ფასი</span><strong>${money(amounts[0])}</strong></p><p><span>მიწოდების საფასური</span><strong>${money(amounts[1])}</strong></p><p><span>საკომისიო (${Number(breakdown.commissionRate)}%)</span><strong>${money(amounts[2])}</strong></p><p><span>გამყიდველის წმინდა წილი</span><strong>${money(amounts[3])}</strong></p>`
+      : `<p><span>პაკეტის ღირებულება</span><strong>${money(amounts[0])}</strong></p>`;
+    const confirmationNote = payment.type === 'order'
+      ? 'სერვერზე დადასტურებული ჯამი შეამოწმე. შეკვეთა მხოლოდ ბანკის გადამოწმების შემდეგ ჩაითვლება გადახდილად.'
+      : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.';
+    openModal(tr('გადახდის დადასტურება'), `<div class="delivery-summary">${summaryRows}<p><span>${totalLabel}</span><strong>${money(amounts[4])}</strong></p></div><p class="demo-note">${provider.toUpperCase()}-ის დაცულ გვერდზე გადასვლამდე ${confirmationNote}</p><button class="button button-primary full-button" type="button" data-payment-redirect>${provider.toUpperCase()}-ის გადახდაზე გადასვლა <span>↗</span></button>`);
+    return;
+  } catch (error) {
+    console.error('Unable to start bank payment.', error);
+    if (message) message.textContent = error instanceof TypeError
+      ? 'გადახდის სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე ხელახლა.'
+      : error.message || 'გადახდის დაწყება ვერ მოხერხდა.';
+    buttons.forEach(button => { button.disabled = false; });
+    if (actionButton) {
+      actionButton.removeAttribute('aria-busy');
+      actionButton.innerHTML = originalActionButton;
+    }
+    providerInputs.forEach(input => { input.disabled = false; });
+    if (submit) {
+      submit.disabled = false;
+      submit.removeAttribute('aria-busy');
+      submit.textContent = originalSubmitLabel;
+    }
+  }
 }
 function openNextCheckoutPayment() {
   if (!checkoutQueue.length) {
@@ -715,91 +972,415 @@ function openNextCheckoutPayment() {
     return;
   }
   const order = checkoutQueue[0];
-  openPaymentRequest('order', order.amount, { ...order, buyer: checkoutBuyer });
+  openPaymentRequest('order', order.amount, {
+    ...order,
+    deliveryMethod: checkoutBuyer?.deliveryMethod || 'courier',
+    buyer: checkoutBuyer
+  });
 }
-function approvePaymentRequest(request) {
-  if (!request || request.status !== 'pending') throw new Error('ეს გადახდის მოთხოვნა უკვე დამუშავებულია.');
-  if (request.type === 'topup') {
-    const user = users.find(entry => entry.email === request.email);
-    if (user) {
-      user.balance = Number(user.balance || 0) + request.amount;
-      storage.write('dz-users', users);
-      if (currentUser()?.email === user.email) {
-        state.balance = user.balance;
-        storage.write('dz-user', user);
-        saveState();
-      }
-    } else if (currentUser()?.email === request.email) {
-      state.balance += request.amount;
-      saveState();
-    } else {
-      throw new Error('მომხმარებლის ანგარიში ვერ მოიძებნა.');
-    }
-    recordTransaction('topup', request.amount, { email: request.email, reference: request.orderId });
-  } else if (request.type === 'package') {
-    const kind = request.details.package;
-    if (kind === 'five') {
-      state.extraListings += 5;
-      storage.write('dz-extra-listings', state.extraListings);
-    } else if (kind === 'unlimited') {
-      state.unlimited = true;
-      state.unlimitedExpires = Date.now() + 30 * 24 * 60 * 60 * 1000;
-      storage.write('dz-unlimited', true);
-      storage.write('dz-unlimited-expires', state.unlimitedExpires);
-    } else if (kind === 'business') {
-      state.businessActive = true;
-      state.businessExpires = Date.now() + 30 * 24 * 60 * 60 * 1000;
-      storage.write('dz-business-active', true);
-      storage.write('dz-business-expires', state.businessExpires);
-      storage.write('dz-business-listings', 0);
-    } else {
-      throw new Error('პაკეტის ტიპი უცნობია.');
-    }
-    recordTransaction(kind === 'business' ? 'business-plan' : 'listing-package', request.amount, { package: kind, email: request.email, reference: request.orderId });
-    saveState();
-  } else if (request.type === 'boost') {
-    const product = allProducts.find(item => String(item.id) === String(request.details.productId));
-    if (!product) throw new Error('განცხადება ვერ მოიძებნა.');
-    product.promotion = request.details.tier;
-    product.promotionExpires = request.details.tier === 'vip' ? Date.now() + 3 * 24 * 60 * 60 * 1000 : 0;
-    const overrides = storage.read('dz-promotion-overrides', {});
-    overrides[product.id] = { tier: product.promotion, expires: product.promotionExpires };
-    storage.write('dz-promotion-overrides', overrides);
-    recordTransaction('boost', request.amount, { productId: product.id, tier: product.promotion, email: request.email, reference: request.orderId });
-    saveAdminListings();
-  } else if (request.type === 'order') {
-    const products = (request.details.productIds || []).map(id => allProducts.find(item => String(item.id) === String(id)));
-    if (!products.length || products.some(product => !product || product.itemStatus !== 'Available')) {
-      throw new Error('შეკვეთის ერთი ან მეტი ნივთი უკვე აღარ არის ხელმისაწვდომი.');
-    }
-    const listedTotal = products.reduce((sum, product) => sum + Number(product.price), 0);
-    const saleFactor = listedTotal > 0 ? Number(request.amount) / listedTotal : 1;
-    let remainingAmount = Math.round(Number(request.amount) * 100) / 100;
-    products.forEach((product, index) => {
-      product.itemStatus = 'Sold';
-      const saleAmount = index === products.length - 1
-        ? remainingAmount
-        : Math.round(Number(product.price) * saleFactor * 100) / 100;
-      remainingAmount = Math.round((remainingAmount - saleAmount) * 100) / 100;
-      const commission = saleAmount * commissionRate / 100;
-      const sellerNet = saleAmount - commission;
-      const sellerId = product.sellerId || product.id;
-      sellerBalances[sellerId] = Number(sellerBalances[sellerId] || 0) + sellerNet;
-      recordTransaction('sale', saleAmount, { sellerId, productId: product.id, reference: request.orderId, promoCode: request.details.promoCode || '' });
-      if (commission > 0) recordTransaction('sale-fee', commission, { sellerId, productId: product.id, recipientIban: PLATFORM_IBAN, reference: request.orderId });
-      recordTransaction('seller-proceeds', sellerNet, { sellerId, productId: product.id, reference: request.orderId });
-    });
-    state.userProducts = state.userProducts.map(product => products.some(sold => String(sold.id) === String(product.id)) ? { ...product, itemStatus: 'Sold' } : product);
-    storage.write('dz-user-products', state.userProducts);
-    storage.write('dz_listings', state.userProducts);
-    renderProducts();
-    renderPremium();
-    saveFinance();
-  } else {
-    throw new Error('გადახდის ტიპი უცნობია.');
+const defaultDeliverySettings = { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 };
+function deliverySettings() {
+  const saved = storage.read('dz-delivery-settings', {});
+  const settings = { ...defaultDeliverySettings, ...(saved || {}), ...(window.DropZoneDeliverySettings || {}) };
+  for (const key of ['baseFee', 'perKmRate', 'fallbackRate']) {
+    const value = Number(settings[key]);
+    settings[key] = Number.isFinite(value) && value >= 0 && value <= 100 ? value : defaultDeliverySettings[key];
   }
-  request.status = 'approved';
-  request.reviewedAt = new Date().toISOString();
+  settings.sellerFeeCap = Math.max(5, Math.min(15, Number(settings.sellerFeeCap) || 10));
+  return settings;
+}
+function validCoordinates(location) {
+  if (location?.lat === '' || location?.lng === '' || location?.lat === null || location?.lng === null) return false;
+  const lat = Number(location?.lat);
+  const lng = Number(location?.lng);
+  return Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lng) && lng >= -180 && lng <= 180;
+}
+function deliveryName(value) {
+  return String(value || '').trim().toLocaleLowerCase('ka').replace(/[\s,.-]+/g, '');
+}
+const deliveryCityAliases = {
+  'თბილისი': 'tbilisi', 'tbilisi': 'tbilisi', 'тбилиси': 'tbilisi',
+  'ბათუმი': 'batumi', 'batumi': 'batumi', 'батуми': 'batumi',
+  'ქუთაისი': 'kutaisi', 'kutaisi': 'kutaisi', 'кутаиси': 'kutaisi',
+  'რუსთავი': 'rustavi', 'rustavi': 'rustavi', 'рустави': 'rustavi',
+  'ზუგდიდი': 'zugdidi', 'zugdidi': 'zugdidi', 'зугдиди': 'zugdidi',
+  'ფოთი': 'poti', 'poti': 'poti', 'поти': 'poti',
+  'გორი': 'gori', 'gori': 'gori', 'гори': 'gori',
+  'თელავი': 'telavi', 'telavi': 'telavi', 'телави': 'telavi',
+  'ოზურგეთი': 'ozurgeti', 'ozurgeti': 'ozurgeti', 'озургети': 'ozurgeti',
+  'ახალციხე': 'akhaltsikhe', 'akhaltsikhe': 'akhaltsikhe', 'ахалцихе': 'akhaltsikhe',
+  'ბორჯომი': 'borjomi', 'borjomi': 'borjomi', 'боржоми': 'borjomi',
+  'მცხეთა': 'mtskheta', 'mtskheta': 'mtskheta', 'мцхета': 'mtskheta'
+};
+const deliveryCities = {
+  tbilisi: { point: [41.7151, 44.8271], zone: 'capital' },
+  batumi: { point: [41.6168, 41.6367], zone: 'coast' },
+  kutaisi: { point: [42.2679, 42.6946], zone: 'west' },
+  rustavi: { point: [41.5495, 44.9932], zone: 'capital' },
+  zugdidi: { point: [42.5088, 41.8709], zone: 'west' },
+  poti: { point: [42.1462, 41.6719], zone: 'coast' },
+  gori: { point: [41.9842, 44.1158], zone: 'east' },
+  telavi: { point: [41.9198, 45.4732], zone: 'east' },
+  ozurgeti: { point: [41.9244, 42.0068], zone: 'west' },
+  akhaltsikhe: { point: [41.639, 42.9826], zone: 'south' },
+  borjomi: { point: [41.8417, 43.3893], zone: 'south' },
+  mtskheta: { point: [41.8451, 44.7188], zone: 'capital' }
+};
+const deliveryZoneAliases = {
+  'იმერეთი': 'west', 'imereti': 'west', 'სამეგრელო': 'west', 'samegrelo': 'west',
+  'აჭარა': 'coast', 'adjara': 'coast', 'გურია': 'west', 'guria': 'west',
+  'კახეთი': 'east', 'kakheti': 'east',
+  'ქვემოქართლი': 'capital', 'kvemokartli': 'capital',
+  'სამცხეჯავახეთი': 'south', 'samtskhejavakheti': 'south',
+  'მთიანირეგიონი': 'mountain', 'mountain': 'mountain', 'highlands': 'mountain'
+};
+const deliveryZoneDistances = {
+  capital: { capital: 55, west: 205, east: 95, south: 160, coast: 350, mountain: 135 },
+  west: { capital: 205, west: 55, east: 250, south: 240, coast: 105, mountain: 220 },
+  east: { capital: 95, west: 250, east: 60, south: 160, coast: 350, mountain: 170 },
+  south: { capital: 160, west: 240, east: 160, south: 55, coast: 320, mountain: 240 },
+  coast: { capital: 350, west: 105, east: 350, south: 320, coast: 60, mountain: 420 },
+  mountain: { capital: 135, west: 220, east: 170, south: 240, coast: 420, mountain: 65 }
+};
+const tbilisiDistricts = {
+  'ვაკე': [41.7085, 44.7517], 'vake': [41.7085, 44.7517],
+  'საბურთალო': [41.7275, 44.7404], 'saburtalo': [41.7275, 44.7404],
+  'მთაწმინდა': [41.6956, 44.7908], 'mtatsminda': [41.6956, 44.7908],
+  'ისანი': [41.6862, 44.8454], 'isani': [41.6862, 44.8454],
+  'გლდანი': [41.7975, 44.8167], 'gldani': [41.7975, 44.8167],
+  'დიდუბე': [41.7652, 44.7799], 'didube': [41.7652, 44.7799],
+  'სამგორი': [41.6814, 44.8724], 'samgori': [41.6814, 44.8724],
+  'ჩუღურეთი': [41.7121, 44.8021], 'chughureti': [41.7121, 44.8021]
+};
+const quickLocationCities = [
+  ['თბილისი', 'tbilisi'], ['ბათუმი', 'batumi'], ['ქუთაისი', 'kutaisi'], ['რუსთავი', 'rustavi'],
+  ['ზუგდიდი', 'zugdidi'], ['ფოთი', 'poti'], ['გორი', 'gori'], ['თელავი', 'telavi'],
+  ['ოზურგეთი', 'ozurgeti'], ['ახალციხე', 'akhaltsikhe'], ['ბორჯომი', 'borjomi'], ['მცხეთა', 'mtskheta']
+];
+const quickLocationZones = [
+  ['იმერეთი', 'west'], ['სამეგრელო', 'west'], ['აჭარა', 'coast'], ['გურია', 'west'],
+  ['კახეთი', 'east'], ['ქვემო ქართლი', 'capital'], ['სამცხე-ჯავახეთი', 'south'], ['მთიანი რეგიონი', 'mountain']
+];
+const quickTbilisiDistricts = ['ვაკე', 'საბურთალო', 'მთაწმინდა', 'ისანი', 'გლდანი', 'დიდუბე', 'სამგორი', 'ჩუღურეთი'];
+function haversineDistance(from, to) {
+  const radians = value => value * Math.PI / 180;
+  const lat1 = radians(Number(from[0]));
+  const lat2 = radians(Number(to[0]));
+  const deltaLat = lat2 - lat1;
+  const deltaLng = radians(Number(to[1]) - Number(from[1]));
+  const rawA = Math.sin(deltaLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+  const a = Math.max(0, Math.min(1, rawA));
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function deliveryCityName(location) {
+  const city = deliveryName(location?.city);
+  return deliveryCityAliases[city] || city;
+}
+function deliveryZone(location, cityName) {
+  const zone = deliveryName(location?.zone);
+  return deliveryCities[cityName]?.zone || deliveryZoneAliases[zone] || deliveryZoneAliases[cityName] || '';
+}
+function distanceQuote(distance, settings) {
+  return {
+    distance: Math.round(distance * 10) / 10,
+    fee: Math.round((settings.baseFee + distance * settings.perKmRate) * 100) / 100
+  };
+}
+function deliveryFeeText(value) {
+  if (value === undefined || value === null || value === '') return '—';
+  const fee = Number(value);
+  if (!Number.isFinite(fee) || fee < 0) return '—';
+  return fee === 0 ? `${money(0)} (${tr('უფასო')})` : money(fee);
+}
+function estimatedDistanceText(value) {
+  return `${tr('სავარაუდო მანძილი')}: ${estimatedDistanceValue(value)}`;
+}
+function estimatedDistanceValue(value) {
+  if (value === undefined || value === null || value === '') {
+    return tr('ქალაქის მითითება საჭიროა მანძილის შესაფასებლად');
+  }
+  const distance = Number(value);
+  if (!Number.isFinite(distance) || distance < 0) return tr('მდებარეობა მითითებული არ არის');
+  return `${distance} კმ`;
+}
+function locationText(location) {
+  const parts = [location?.city, location?.district, location?.address]
+    .map(value => String(value || '').trim())
+    .filter(Boolean);
+  return parts.length ? parts.join(', ') : tr('მდებარეობა მითითებული არ არის');
+}
+function quickDistrictOptions(cityValue, districtValue = '') {
+  const options = ['<option value="">—</option>', `<option value="ქალაქის ცენტრი" ${deliveryName(districtValue) === deliveryName('ქალაქის ცენტრი') ? 'selected' : ''}>${escapeHTML(tr('ქალაქის ცენტრი'))}</option>`];
+  if (deliveryCityName({ city: cityValue }) === 'tbilisi') {
+    options.push(...quickTbilisiDistricts.map(district =>
+      `<option value="${escapeHTML(district)}" ${deliveryName(districtValue) === deliveryName(district) ? 'selected' : ''}>${escapeHTML(tr(district))}</option>`));
+  }
+  return options.join('');
+}
+function locationPickerMarkup({ city, district, lat, lng, cityValue = '', districtValue = '' }) {
+  const cityName = deliveryCityName({ city: cityValue });
+  const zoneName = deliveryZoneAliases[deliveryName(cityValue)];
+  const cityOptions = quickLocationCities.map(([value, key]) =>
+    `<option value="${escapeHTML(value)}" ${cityName === key ? 'selected' : ''}>${escapeHTML(tr(value))}</option>`);
+  const zoneOptions = quickLocationZones.map(([value, zone]) =>
+    `<option value="${escapeHTML(value)}" ${zoneName === zone ? 'selected' : ''}>${escapeHTML(tr(value))}</option>`);
+  return `<div class="location-quick-picker" data-location-picker data-city-field="${escapeHTML(city)}" data-district-field="${escapeHTML(district)}" data-lat-field="${escapeHTML(lat)}" data-lng-field="${escapeHTML(lng)}">
+    <div class="location-picker-actions"><button class="button button-secondary location-detect-button" type="button" data-use-current-location>${escapeHTML(tr('გამოიყენე ჩემი ამჟამინდელი მდებარეობა'))}</button></div>
+    <div class="location-picker-selects">
+      <label class="field-label">${escapeHTML(tr('სწრაფი ქალაქი / რეგიონი'))}<select data-location-city-picker><option value="">${escapeHTML(tr('ქალაქი / რეგიონი აირჩიე'))}</option><optgroup label="${escapeHTML(tr('ქალაქები'))}">${cityOptions.join('')}</optgroup><optgroup label="${escapeHTML(tr('რეგიონები / ზონები'))}">${zoneOptions.join('')}</optgroup></select></label>
+      <label class="field-label">${escapeHTML(tr('სწრაფი უბანი'))}<select data-location-district-picker>${quickDistrictOptions(cityValue, districtValue)}</select></label>
+    </div>
+    <p class="location-picker-message" data-location-message role="status" aria-live="polite"></p>
+  </div>`;
+}
+function nearestQuickLocation(lat, lng) {
+  let nearest = null;
+  for (const [city, details] of Object.entries(deliveryCities)) {
+    const distance = haversineDistance([lat, lng], details.point);
+    if (!nearest || distance < nearest.distance) nearest = { city, distance };
+  }
+  if (!nearest || nearest.distance > 60) return null;
+  const result = {
+    city: quickLocationCities.find(([, key]) => key === nearest.city)?.[0] || '',
+    district: ''
+  };
+  if (nearest.city === 'tbilisi') {
+    let nearestDistrict = null;
+    for (const district of quickTbilisiDistricts) {
+      const point = tbilisiDistricts[deliveryName(district)];
+      const distance = haversineDistance([lat, lng], point);
+      if (!nearestDistrict || distance < nearestDistrict.distance) nearestDistrict = { name: district, distance };
+    }
+    if (nearestDistrict && nearestDistrict.distance <= 12) result.district = nearestDistrict.name;
+  }
+  return result;
+}
+function requestCurrentLocation(button) {
+  const picker = button.closest('[data-location-picker]');
+  const form = button.closest('form');
+  const message = picker?.querySelector('[data-location-message]');
+  const showMessage = text => { if (message) message.textContent = text; };
+  if (!picker || !form) return;
+  if (!navigator.geolocation) {
+    showMessage(tr('მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+    return;
+  }
+  const cityInput = form.elements.namedItem(picker.dataset.cityField);
+  const districtInput = form.elements.namedItem(picker.dataset.districtField);
+  const latitudeInput = form.elements.namedItem(picker.dataset.latField);
+  const longitudeInput = form.elements.namedItem(picker.dataset.lngField);
+  if (!cityInput || !latitudeInput || !longitudeInput) {
+    showMessage(tr('მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+    return;
+  }
+  button.disabled = true;
+  showMessage(tr('მდებარეობის პოვნა მიმდინარეობს…'));
+  let resolved = false;
+  let timeoutId;
+  const finish = () => {
+    if (resolved) return false;
+    resolved = true;
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    if (button.isConnected) button.disabled = false;
+    return true;
+  };
+  timeoutId = window.setTimeout(() => {
+    if (finish()) showMessage(tr('მდებარეობის განსაზღვრას დიდი დრო დასჭირდა. აირჩიე ქალაქი ან სცადე თავიდან.'));
+  }, 12000);
+  try {
+    navigator.geolocation.getCurrentPosition(position => {
+      if (!finish()) return;
+      const latitude = Number(position.coords?.latitude);
+      const longitude = Number(position.coords?.longitude);
+      if (!validCoordinates({ lat: latitude, lng: longitude })) {
+        showMessage(tr('მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+        return;
+      }
+      latitudeInput.value = latitude.toFixed(6);
+      longitudeInput.value = longitude.toFixed(6);
+      const inferred = nearestQuickLocation(latitude, longitude);
+      if (inferred?.city) {
+        cityInput.value = inferred.city;
+        if (districtInput && inferred.district) districtInput.value = inferred.district;
+      }
+      const cityPicker = picker.querySelector('[data-location-city-picker]');
+      const districtPicker = picker.querySelector('[data-location-district-picker]');
+      if (cityPicker) cityPicker.value = inferred?.city || '';
+      if (districtPicker) {
+        districtPicker.innerHTML = quickDistrictOptions(cityInput.value, districtInput?.value || '');
+        districtPicker.value = districtInput?.value || '';
+      }
+      latitudeInput.dispatchEvent(new Event('input', { bubbles: true }));
+      showMessage(inferred?.city
+        ? tr('მდებარეობა განახლდა. საჭიროების შემთხვევაში ქუჩის მისამართიც შეავსე.')
+        : tr('კოორდინატები განახლდა. ქალაქი აირჩიე სწრაფი სიიდან.'));
+    }, error => {
+      if (!finish()) return;
+      if (error?.code === 1) showMessage(tr('მდებარეობაზე წვდომა უარყოფილია. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+      else if (error?.code === 3) showMessage(tr('მდებარეობის განსაზღვრას დიდი დრო დასჭირდა. აირჩიე ქალაქი ან სცადე თავიდან.'));
+      else showMessage(tr('მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  } catch (error) {
+    if (!finish()) return;
+    console.error('Unable to request browser location.', error);
+    showMessage(tr('მდებარეობის ამოცნობა ვერ მოხერხდა. აირჩიე ქალაქი ან შეავსე მისამართი.'));
+  }
+}
+function deliveryEstimate(origin, destination) {
+  const settings = deliverySettings();
+  if (validCoordinates(origin) && validCoordinates(destination))
+    return distanceQuote(haversineDistance([origin.lat, origin.lng], [destination.lat, destination.lng]), settings);
+
+  const originCity = deliveryCityName(origin);
+  const destinationCity = deliveryCityName(destination);
+  const sameCity = originCity && originCity === destinationCity;
+  if (sameCity) {
+    const originDistrict = deliveryName(origin?.district);
+    const destinationDistrict = deliveryName(destination?.district);
+    const from = originCity === 'tbilisi' ? tbilisiDistricts[originDistrict] : null;
+    const to = originCity === 'tbilisi' ? tbilisiDistricts[destinationDistrict] : null;
+    if (from && to) return distanceQuote(Math.max(2, haversineDistance(from, to)), settings);
+    const distance = originDistrict && destinationDistrict && originDistrict !== destinationDistrict ? 5 : 2;
+    return distanceQuote(distance, settings);
+  }
+  const originCityData = deliveryCities[originCity];
+  const destinationCityData = deliveryCities[destinationCity];
+  if (originCityData && destinationCityData)
+    return distanceQuote(haversineDistance(originCityData.point, destinationCityData.point), settings);
+
+  const originZone = deliveryZone(origin, originCity);
+  const destinationZone = deliveryZone(destination, destinationCity);
+  if (originZone && destinationZone) {
+    const distance = deliveryZoneDistances[originZone]?.[destinationZone] || 120;
+    return distanceQuote(distance, settings);
+  }
+  if (originCity && destinationCity) return distanceQuote(100, settings);
+  return { distance: null, fee: Math.max(0, Number(settings.fallbackRate) || 0) };
+}
+async function openDirectOrder(product) {
+  if (!product || product.itemStatus === 'Sold') return;
+  if (firebaseApi) window.DropZoneDeliverySettings = await firebaseApi.getDeliverySettings();
+  const source = product.originLocation || { city: product.city || '', district: '', address: product.address || '' };
+  const sellerAvailable = product.sellerDeliveryEnabled === true
+    && Number.isFinite(Number(product.sellerDeliveryFee))
+    && Number(product.sellerDeliveryFee) >= 0
+    && Number(product.sellerDeliveryFee) <= deliverySettings().sellerFeeCap;
+  const buyer = currentUser();
+  openModal('შეკვეთის გაფორმება', `<form id="direct-checkout-form" class="modal-form" data-product-id="${escapeHTML(product.id)}">
+    <p class="modal-lead">${escapeHTML(productName(product))} · <strong>${money(product.price)}</strong></p>
+    <label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" value="${escapeHTML(buyer?.name || '')}" required></label>
+    <label class="field-label">ტელეფონი<input name="phone" type="tel" autocomplete="tel" value="${escapeHTML(buyer?.socials?.phone || '')}" required></label>
+    <div class="delivery-fields"><label class="field-label">${escapeHTML(tr('ქალაქი'))}<input name="city" autocomplete="address-level2" value="${escapeHTML(buyer?.deliveryOrigin?.city || '')}" required></label>
+    <label class="field-label">${escapeHTML(tr('უბანი / მისამართი'))}<input name="address" autocomplete="street-address" value="${escapeHTML(buyer?.deliveryOrigin?.address || '')}" required></label>
+    ${locationPickerMarkup({ city: 'city', district: 'district', lat: 'lat', lng: 'lng', cityValue: buyer?.deliveryOrigin?.city || '', districtValue: buyer?.deliveryOrigin?.district || '' })}
+    <label class="field-label">${escapeHTML(tr('უბანი (არასავალდებულო)'))}<input name="district" value="${escapeHTML(buyer?.deliveryOrigin?.district || '')}"></label>
+    <div class="form-row"><label class="field-label">${escapeHTML(tr('განედი'))}<input name="lat" type="number" min="-90" max="90" step="any"></label><label class="field-label">${escapeHTML(tr('გრძედი'))}<input name="lng" type="number" min="-180" max="180" step="any"></label></div></div>
+    <div class="delivery-choice" role="group" aria-label="Delivery method"><button type="button" class="delivery-option is-selected" data-delivery-method="courier"><strong>DropZone Courier</strong><span data-courier-fee></span></button>
+    ${sellerAvailable ? `<button type="button" class="delivery-option" data-delivery-method="seller"><strong>Seller Delivery</strong><span>${escapeHTML(deliveryFeeText(Number(product.sellerDeliveryFee)))}</span></button>` : ''}</div>
+    <div class="delivery-summary" aria-live="polite"><p><span>${escapeHTML(tr('ნივთის ფასი'))}</span><strong>${money(product.price)}</strong></p><p><span data-selected-delivery-label>DropZone Courier</span><strong data-selected-delivery-fee></strong></p><p><span>${escapeHTML(tr('სავარაუდო მანძილი'))}</span><strong data-delivery-distance></strong></p><p><span>${escapeHTML(tr('საბოლოო ჯამი'))}</span><strong data-order-total></strong></p></div>
+    <p class="demo-note">საბოლოო თანხა გადახდის დაწყებამდე სერვერზე გადამოწმდება.</p>
+    <p class="form-message" data-checkout-message role="status" aria-live="polite"></p>
+    <p class="checkout-payment-help" id="checkout-payment-help">ბანკის გადახდის გვერდზე გადასვლამდე სერვერზე დადასტურებულ ჯამს შეამოწმებ.</p>
+    <fieldset class="checkout-payment-methods" aria-describedby="checkout-payment-help">
+      <legend>${escapeHTML(tr('გადახდის მეთოდი'))}</legend>
+      <label class="checkout-payment-option is-selected"><input type="radio" name="paymentProvider" value="tbc" data-payment-method-radio checked><span>${escapeHTML(tr('თიბისი ბანკი (TBC)'))}</span></label>
+      <label class="checkout-payment-option"><input type="radio" name="paymentProvider" value="bog" data-payment-method-radio><span>${escapeHTML(tr('საქართველოს ბანკი (BOG)'))}</span></label>
+    </fieldset>
+    <button class="button button-primary full-button" type="submit">გადახდაზე გადასვლა <span>↗</span></button>
+  </form>`, 'checkout-modal');
+  const form = modalRoot.querySelector('#direct-checkout-form');
+  form.dataset.origin = JSON.stringify(source);
+  form.dataset.productPrice = String(product.price);
+  form.dataset.sellerFee = sellerAvailable ? String(product.sellerDeliveryFee) : '';
+  refreshDirectCheckout(form);
+}
+function startDirectOrder(product) {
+  openDirectOrder(product).catch(error => {
+    console.error('Unable to prepare direct checkout.', error);
+    showToast(error.message || 'მიწოდების პარამეტრების ჩატვირთვა ვერ მოხერხდა.');
+  });
+}
+function refreshDirectCheckout(form) {
+  if (!form) return;
+  const data = new FormData(form);
+  const destination = { city: String(data.get('city') || '').trim(), district: String(data.get('district') || '').trim(), address: String(data.get('address') || '').trim(), lat: data.get('lat'), lng: data.get('lng') };
+  const quote = deliveryEstimate(JSON.parse(form.dataset.origin || '{}'), destination);
+  const method = form.querySelector('[data-delivery-method].is-selected')?.dataset.deliveryMethod || 'courier';
+  const deliveryFee = method === 'seller' ? Number(form.dataset.sellerFee) : quote.fee;
+  const itemPrice = Number(form.dataset.productPrice);
+  const feeLabel = method === 'seller' ? 'Seller Delivery' : 'DropZone Courier';
+  form.querySelector('[data-courier-fee]').textContent = `${deliveryFeeText(quote.fee)} · ${estimatedDistanceText(quote.distance)}`;
+  form.querySelector('[data-selected-delivery-label]').textContent = feeLabel;
+  form.querySelector('[data-selected-delivery-fee]').textContent = deliveryFeeText(deliveryFee);
+  form.querySelector('[data-delivery-distance]').textContent = estimatedDistanceValue(quote.distance);
+  form.querySelector('[data-order-total]').textContent = money(itemPrice + deliveryFee);
+  form.dataset.deliveryFee = String(deliveryFee);
+  form.dataset.distance = quote.distance === null ? '' : String(quote.distance);
+  form.dataset.deliveryMethod = method;
+}
+async function submitDirectOrder(form) {
+  const product = allProducts.find(item => String(item.id) === form.dataset.productId);
+  const message = form.querySelector('[data-checkout-message]');
+  const submit = form.querySelector('[type="submit"]');
+  if (!product || product.itemStatus === 'Sold') {
+    message.textContent = 'ეს ნივთი აღარ არის ხელმისაწვდომი.';
+    return;
+  }
+  if (!form.reportValidity()) return;
+  const fee = Number(form.dataset.deliveryFee);
+  const sellerCap = deliverySettings().sellerFeeCap;
+  if (!Number.isFinite(fee) || fee < 0 || (form.dataset.deliveryMethod === 'seller' && fee > sellerCap)) {
+    message.textContent = 'მიწოდების საფასური არასწორია. აირჩიე სხვა მეთოდი.';
+    return;
+  }
+  const authUser = firebaseApi?.getCurrentUser();
+  if (!authUser?.emailVerified || !authUser.email) {
+    message.textContent = 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.';
+    return;
+  }
+  const data = new FormData(form);
+  const provider = String(data.get('paymentProvider') || '');
+  if (!['tbc', 'bog'].includes(provider)) {
+    message.textContent = 'გადახდისთვის აირჩიე TBC ან საქართველოს ბანკი.';
+    return;
+  }
+  const buyerLocation = { city: String(data.get('city')).trim(), district: String(data.get('district') || '').trim(), address: String(data.get('address')).trim() };
+  const lat = String(data.get('lat') || '').trim();
+  const lng = String(data.get('lng') || '').trim();
+  if (lat && lng && validCoordinates({ lat, lng })) Object.assign(buyerLocation, { lat: Number(lat), lng: Number(lng) });
+  const itemSubtotal = Number(product.price);
+  if (!Number.isFinite(itemSubtotal) || itemSubtotal <= 0) {
+    message.textContent = 'ნივთის ფასი არასწორია. განაახლე გვერდი და სცადე ხელახლა.';
+    return;
+  }
+  try {
+    const buyer = {
+      name: String(data.get('name')).trim(),
+      phone: String(data.get('phone')).trim(),
+      email: authUser.email,
+      city: buyerLocation.city,
+      district: buyerLocation.district,
+      address: buyerLocation.address
+    };
+    activePayment = {
+      type: 'order',
+      amount: itemSubtotal + fee,
+      details: {
+        productIds: [product.id],
+        deliveryMethod: form.dataset.deliveryMethod,
+        deliveryFee: fee,
+        destination: buyerLocation,
+        buyer
+      },
+      orderId: `DZ-ORDER-${Date.now()}`,
+      idempotencyKey: crypto.randomUUID().replace(/-/g, '')
+    };
+    await requestBankConfirmation(provider, form);
+  } catch (error) {
+    console.error('Unable to place direct order.', error);
+    message.textContent = error.message || 'შეკვეთის გაგზავნა ვერ მოხერხდა.';
+    submit.disabled = false;
+  }
 }
 function platformRevenue() {
   return transactions.filter(item => ['listing-package', 'business-plan', 'boost', 'sale-fee'].includes(item.type)).reduce((total, item) => total + Number(item.amount || 0), 0);
@@ -1092,12 +1673,13 @@ function sellerLabel(product) {
   if (isVerifiedProduct(product)) return tr('Verified Store');
   return tr(product.sellerType === 'business' ? 'მაღაზია' : 'კერძო პირი');
 }
-function artistBadge(profile) {
-  if (!profile) return '';
-  if (profile.foundingArtist === true) return 'Founding Artist';
-  if (profile.vipplus === true) return 'VIP+';
-  if (profile.vip === true) return 'VIP';
-  return '';
+function artistBadges(profile) {
+  if (!profile) return [];
+  return [
+    profile.foundingArtist === true ? 'Founding Artist' : '',
+    profile.vip === true ? 'VIP' : '',
+    profile.vipplus === true ? 'VIP+' : ''
+  ].filter(Boolean);
 }
 function effectivePromotion(product) {
   if ((product.promotion || 'free') !== 'free') return product.promotion;
@@ -1191,7 +1773,7 @@ function productCard(product, index) {
   const promotion = effectivePromotion(product);
   const badge = promotion === 'premium' ? 'PREMIUM' : promotion === 'vipplus' ? 'VIP+' : promotion === 'vip' ? 'VIP' : '';
   const sellerProfile = users.find(user => user.email === product.sellerId);
-  const profileBadge = artistBadge(sellerProfile);
+  const profileBadges = artistBadges(sellerProfile);
   const media = product.mediaType === 'video'
     ? `<video src="${escapeHTML(product.mediaUrl || product.image)}" muted playsinline loop autoplay></video>`
     : `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(productName(product))}" loading="lazy">`;
@@ -1199,8 +1781,8 @@ function productCard(product, index) {
     <button class="product-image" type="button" data-view="${escapeHTML(product.id)}" aria-label="${escapeHTML(productName(product))} — ${escapeHTML(tr('ნივთის დეტალები'))}">${media}<span class="product-category">${escapeHTML(tr(categoryForProduct(product)))}</span>${isLocalMakerProduct(product) ? `<span class="local-maker-badge">${sparkleIcon}<span>${escapeHTML(tr('ადგილობრივი შემქმნელი'))}</span></span>` : ''}${badge ? `<span class="promo-badge">${badge}</span>` : ''}${product.sellerType === 'business' ? `<span class="verified-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>${escapeHTML(sellerLabel(product))}</span></span>` : ''}</button>
     <button class="favorite-button ${favorite ? 'is-favorite' : ''}" data-favorite="${escapeHTML(product.id)}" type="button" aria-label="${favorite ? 'ფავორიტებიდან წაშლა' : 'ფავორიტებში დამატება'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6c0 5-8.8 10.1-8.8 10.1S3.2 13.6 3.2 8.6a4.6 4.6 0 0 1 8.8-2.8 4.6 4.6 0 0 1 8.8 2.8Z"/></svg></button>
     <div class="product-info"><div class="product-title-row"><div><span class="product-brand">${escapeHTML(product.brand)}</span><h3><button type="button" data-view="${escapeHTML(product.id)}">${escapeHTML(productName(product))}</button></h3></div><strong class="product-price">${money(product.price)}</strong></div>
-    <div class="product-meta"><span>${escapeHTML(cityLabel(product.city))}</span></div>${productRatingMarkup(product)}<div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span>${profileBadge ? `<span class="promo-badge">${escapeHTML(profileBadge)}</span>` : ''}</div>
-    <div class="product-card-actions"><button class="add-to-cart" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))} <span>＋</span></button>${shareButtonMarkup(product.id, 'card')}</div><button class="boost-link" type="button" data-boost="${escapeHTML(product.id)}">${escapeHTML(tr('VIP დაწინაურება'))} <span>${arrowIcon}</span></button></div></article>`;
+    <div class="product-meta"><span>${escapeHTML(cityLabel(product.city))}</span></div>${productRatingMarkup(product)}<div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span>${profileBadges.map(badge => `<span class="artist-badge">${escapeHTML(badge)}</span>`).join('')}</div>
+    <div class="product-card-actions"><button class="button button-primary" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))} <span>＋</span></button>${shareButtonMarkup(product.id, 'card')}</div><small class="delivery-caption">${escapeHTML(tr('მიწოდების ვარიანტები შეკვეთისას'))}</small><button class="boost-link" type="button" data-boost="${escapeHTML(product.id)}">${escapeHTML(tr('VIP დაწინაურება'))} <span>${arrowIcon}</span></button></div></article>`;
 }
 function renderAboutProductPreviews(products) {
   const cards = [...document.querySelectorAll('[data-about-product-slot]')];
@@ -1412,9 +1994,20 @@ function openListingModal() {
     <div class="form-row"><label class="field-label">ნამუშევრის დასახელება<input name="name" type="text" placeholder="მაგალითად, ხელნაკეთი კერამიკული ლარნაკი" required></label><label class="field-label">ფასი (₾)<input name="price" type="number" min="1" step="1" placeholder="120" required></label></div>
     <label class="field-label">კატეგორია<select id="listing-category" name="category" required></select></label>
     <label class="field-label">ტეგები (არასავალდებულო)<select id="listing-tags" name="tags" multiple size="4"></select></label>
-    <label class="field-label"><span>გამყიდველის IBAN</span><input name="sellerIban" type="text" inputmode="text" autocomplete="off" placeholder="GE00AA0000000000000000" pattern="GE[0-9]{2}[A-Z]{2}[0-9]{15,16}" title="GE + 2 ციფრი + ბანკის 2 ასო + 15 ან 16 ციფრი" required><small>მყიდველი ამ ანგარიშზე გადარიცხავს ნივთის ღირებულებას.</small></label>
     <label class="maker-opt-in"><input name="localMaker" type="checkbox" checked><span>მე ვარ ადგილობრივი შემქმნელი</span></label>
     <div class="form-row"><label class="field-label">ქალაქი<input name="city" type="text" placeholder="თბილისი" required></label><label class="field-label"><span>ფოტო ან ვიდეო</span><input id="image-file" name="image" type="file" accept="image/*,video/*" required><small>აირჩიე ფოტო ან ვიდეო (ვიდეოს ატვირთვისთვის საჭიროა Firebase-ის კონფიგურაცია).</small></label></div>
+    <fieldset class="listing-delivery-settings"><legend>მიწოდების პარამეტრები</legend><div class="delivery-toggle">
+      <label class="is-selected"><input type="radio" name="originMode" value="default" checked><span>გამოიყენე ჩემი ნაგულისხმევი მდებარეობა</span></label>
+      <label><input type="radio" name="originMode" value="custom"><span>სხვა ადგილიდან გამოგზავნა</span></label>
+    </div><div class="custom-origin-fields" hidden>
+      <label class="field-label">ქალაქი<input name="originCity" autocomplete="address-level2"></label>
+      <label class="field-label">უბანი<input name="originDistrict"></label>
+      <label class="field-label">უბანი / მისამართი<input name="originAddress" autocomplete="street-address"></label>
+      ${locationPickerMarkup({ city: 'originCity', district: 'originDistrict', lat: 'originLat', lng: 'originLng' })}
+      <div class="form-row"><label class="field-label">განედი<input name="originLat" type="number" min="-90" max="90" step="any"></label><label class="field-label">გრძედი<input name="originLng" type="number" min="-180" max="180" step="any"></label></div>
+    </div><label class="delivery-toggle seller-delivery-toggle"><input name="sellerDeliveryEnabled" type="checkbox"><span>Seller Delivery</span></label>
+    <label class="field-label seller-fee-field" hidden>Seller Delivery-ის საფასური (₾)<input name="sellerDeliveryFee" type="number" min="0" max="${deliverySettings().sellerFeeCap}" step="0.01" value="0"><small>0 ₾ ნიშნავს უფასო მიწოდებას. მაქსიმუმი: ${deliverySettings().sellerFeeCap} ₾.</small></label>
+    </fieldset>
     <figure class="image-preview" id="image-preview" hidden><img id="image-preview-img" alt="ატვირთული ფაილის გადახედვა"><video id="image-preview-video" controls muted playsinline hidden></video><figcaption>ფაილის გადახედვა</figcaption></figure>
     <label class="field-label">აღწერა<textarea name="description" rows="4" placeholder="მასალა, ფერები, დამზადების პროცესი და სხვა მნიშვნელოვანი დეტალები..." required></textarea></label>
     <div class="listing-submit"><p>კერძო შემქმნელს აქვს 3 უფასო განცხადება.</p><button class="button button-primary" type="submit">ნამუშევრის დამატება <span>↗</span></button></div>
@@ -1447,6 +2040,7 @@ function closeModal() {
   activePayment = null;
   checkoutQueue = [];
   checkoutBuyer = null;
+  pendingPaymentAuth = null;
 }
 let adminUnlocked = false;
 function adminLoginModal() {
@@ -1472,26 +2066,11 @@ function adminPanel() {
   }).join('');
   const userRows = users.map((user, index) => `<article class="admin-user-row"><div><strong>${escapeHTML(user.name)}</strong><small>${escapeHTML(user.email)} · ${escapeHTML(tr(user.role === 'business' ? 'მაღაზია' : 'კერძო პირი'))}</small>${user.role === 'business' ? `<span class="verified-store-status">${escapeHTML(tr(user.verified ? 'Verified Store ⭐' : 'მაღაზია დაუდასტურებელია'))}</span><button type="button" class="admin-verify" data-admin-user-verify="${index}">${escapeHTML(tr(user.verified ? 'გაუქმება' : 'დადასტურება'))} · ${escapeHTML(tr('მაღაზიის სტატუსი'))}</button>` : ''}</div><span>${money(Number(user.balance || 0))}</span><button type="button" class="admin-verify" data-admin-ban="${index}">${escapeHTML(tr(user.banned ? 'განბლოკვა' : 'დაბლოკვა'))}</button><form data-admin-credit="${index}" class="admin-credit-form"><input name="amount" type="number" step="1" placeholder="+ / − ₾" aria-label="${escapeHTML(tr('თანხის კორექტირება'))}" required><button class="admin-verify" type="submit">${escapeHTML(tr('თანხის კორექტირება'))}</button></form></article>`).join('');
   const payoutRows = payoutRequests.filter(request => request.status === 'pending').map(request => `<article class="admin-user-row"><div><strong>${escapeHTML(request.email)}</strong><small>${escapeHTML(request.iban)} · ${escapeHTML(new Date(request.date).toLocaleDateString())}</small></div><span>${money(request.amount)}</span><button type="button" class="admin-verify" data-admin-payout="${escapeHTML(request.id)}">დადასტურება</button></article>`).join('');
-  const visiblePaymentRequests = [
-    ...paymentRequests.filter(request => request.status === 'pending'),
-    ...paymentRequests.filter(request => request.status !== 'pending').slice(0, 15)
-  ];
-  const paymentRows = visiblePaymentRequests.map(request => {
-    const receiptUrl = typeof request.receipt === 'string' && request.receipt.startsWith('data:image/jpeg;base64,') ? request.receipt : '';
-    const details = request.type === 'order'
-      ? (request.details.productIds || []).map(id => allProducts.find(product => String(product.id) === String(id))?.name).filter(Boolean).join(', ')
-      : request.details.package || request.details.tier || tr(request.type === 'topup' ? 'შიდა ბალანსის შევსება' : 'გადახდა');
-    const buyer = request.type === 'order' ? request.details.buyer || {} : {};
-    const buyerInfo = request.type === 'order' ? `<small>${escapeHTML(buyer.name || '')} · ${escapeHTML(buyer.phone || '')} · ${escapeHTML(buyer.address || '')}</small>` : '';
-    const actions = request.status === 'pending'
-      ? `<button type="button" class="admin-verify" data-admin-payment-approve="${escapeHTML(request.id)}">${escapeHTML(tr('გადახდის დამტკიცება'))}</button><button type="button" class="admin-delete" data-admin-payment-reject="${escapeHTML(request.id)}">${escapeHTML(tr('გადახდის უარყოფა'))}</button>`
-      : `<small>${escapeHTML(tr(request.status === 'approved' ? 'დადასტურებულია' : 'უარყოფილია'))}</small>`;
-    return `<article class="admin-payment-row"><div><strong>${escapeHTML(request.orderId)}</strong><small>${escapeHTML(request.email || '')} · ${escapeHTML(tr(request.type === 'order' ? 'მომხმარებლის შეკვეთა' : request.type === 'topup' ? 'თანხის შევსება' : request.type === 'package' ? 'პაკეტის შეძენა' : 'განცხადების დაწინაურება'))}</small><small>${escapeHTML(String(details))} · ${escapeHTML(request.recipientIban)}</small>${buyerInfo}<small>${escapeHTML(new Date(request.date).toLocaleString())} · ${escapeHTML(tr(request.status === 'approved' ? 'დადასტურებულია' : request.status === 'rejected' ? 'უარყოფილია' : 'მოლოდინშია'))}</small>${receiptUrl ? `<a href="${escapeHTML(receiptUrl)}" target="_blank" rel="noreferrer"><img class="admin-receipt" src="${escapeHTML(receiptUrl)}" alt="${escapeHTML(tr('ქვითრის ნახვა'))}"></a>` : `<small>${escapeHTML(tr('ქვითარი ვერ მოიძებნა'))}</small>`}</div><span>${money(request.amount)}</span><div class="admin-payment-actions">${actions}</div></article>`;
-  }).join('');
+  const paymentRows = '<p class="demo-note">ბანკის გადახდები ავტომატურად მოწმდება სერვერის callback-ით; ტრანზაქციების სრული ჟურნალი ადმინისტრატორის პანელშია.</p>';
   const tickerForm = `<h3>${escapeHTML(tr('პարამეტრები'))}</h3><form id="admin-settings-form" class="admin-settings-form"><label class="field-label">Commission Rate (%)<input name="commissionRate" type="number" min="0" max="100" step="0.01" value="${commissionRate.toFixed(2)}" required></label><p class="demo-note">Local demo only: production settings must be saved and authorized on the server.</p><p class="modal-lead">${escapeHTML(tr('სიახლეების ზოლის ტექსტი'))}</p>${[['ka', 'ქართული'], ['en', 'ინგლისური'], ['ru', 'რუსული']].map(([language, label]) => `<label class="field-label">${escapeHTML(tr(label))}<textarea name="ticker-${language}" rows="3">${escapeHTML((Array.isArray(tickerOverrides?.[language]) && tickerOverrides[language].length ? tickerOverrides[language] : translations[language].ticker).join('\n'))}</textarea></label>`).join('')}<button class="button button-primary" type="submit">${escapeHTML(tr('შენახვა'))}</button></form>`;
   const adminStats = `<div class="admin-overview"><p class="modal-lead">${escapeHTML(tr('პლატფორმის შემოსავალი'))} <strong>${money(platformRevenue())}</strong></p><p class="modal-lead">${escapeHTML(tr('დეპოზიტები'))} <strong>${money(transactions.filter(item => item.type === 'topup').reduce((sum, item) => sum + item.amount, 0))}</strong></p><p class="modal-lead">${escapeHTML(tr('აქტიური განცხადებები'))} <strong>${allProducts.filter(product => product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold').length}</strong></p><p class="modal-lead">${escapeHTML(tr('მომხმარებლები'))} <strong>${users.length}</strong></p><p class="modal-lead">${escapeHTML(tr('მაღაზიები'))} <strong>${users.filter(user => user.role === 'business').length}</strong></p></div>`;
   const pendingCount = allProducts.filter(product => product.approvalStatus === 'Pending').length;
-  openModal(tr('ადმინ პორტალი'), `<h3>${escapeHTML(tr('სტატისტიკა'))}</h3>${adminStats}<p class="demo-note">${escapeHTML(tr('გადახდის დამუშავება და ადმინის უფლებები ამ დემო ვერსიაში სერვერზე დაცული არ არის.'))}</p><h3>${escapeHTML(tr('ყველა მომხმარებელი და მაღაზია'))} · ${users.length}</h3><div class="admin-users">${userRows || `<p class="modal-lead">${escapeHTML(tr('მომხმარებლები ჯერ არ არის.'))}</p>`}</div><h3>${escapeHTML(tr('გატანის მოთხოვნები'))}</h3><div class="admin-users">${payoutRows || `<p class="modal-lead">${escapeHTML(tr('მოლოდინში მოთხოვნები არ არის.'))}</p>`}</div><h3>${escapeHTML(tr('გადასახდელი შეკვეთები და ქვითრები'))} · ${paymentRequests.filter(request => request.status === 'pending').length}</h3><div class="admin-payments">${paymentRows || `<p class="modal-lead">${escapeHTML(tr('მოლოდინში მოთხოვნები არ არის.'))}</p>`}</div><h3>მოთხოვნილი ნამუშევრები · ${pendingCount}</h3><div class="admin-listings">${rows || `<p class="modal-lead">${escapeHTML(tr('ჯერ განცხადებები არ დამატებულა'))}</p>`}</div>${tickerForm}`);
+  openModal(tr('ადმინ პორტალი'), `<h3>${escapeHTML(tr('სტატისტიკა'))}</h3>${adminStats}<p class="demo-note">${escapeHTML(tr('გადახდის დამუშავება და ადმინის უფლებები ამ დემო ვერსიაში სერვერზე დაცული არ არის.'))}</p><h3>${escapeHTML(tr('ყველა მომხმარებელი და მაღაზია'))} · ${users.length}</h3><div class="admin-users">${userRows || `<p class="modal-lead">${escapeHTML(tr('მომხმარებლები ჯერ არ არის.'))}</p>`}</div><h3>${escapeHTML(tr('გატანის მოთხოვნები'))}</h3><div class="admin-users">${payoutRows || `<p class="modal-lead">${escapeHTML(tr('მოლოდინში მოთხოვნები არ არის.'))}</p>`}</div><h3>ონლაინ გადახდები</h3><div class="admin-payments">${paymentRows}</div><h3>მოთხოვნილი ნამუშევრები · ${pendingCount}</h3><div class="admin-listings">${rows || `<p class="modal-lead">${escapeHTML(tr('ჯერ განცხადებები არ დამატებულა'))}</p>`}</div>${tickerForm}`);
 }
 function adminEditProduct(id) {
   const product = allProducts.find(item => String(item.id) === String(id));
@@ -1502,7 +2081,6 @@ function adminEditProduct(id) {
     <label class="field-label">${escapeHTML(tr('ბრენდი / მაღაზია'))}<input name="brand" value="${escapeHTML(product.brand || '')}" required maxlength="80"></label>
     <label class="field-label">${escapeHTML(tr('კატეგორია'))}<select name="category">${categoryOptions}</select></label>
     <label class="field-label">${escapeHTML(tr('ფასი (₾)'))}<input name="price" type="number" min="1" max="1000000" step="1" value="${Number(product.price) || 1}" required></label>
-    <label class="field-label">${escapeHTML(tr('გამყიდველის IBAN'))}<input name="sellerIban" value="${escapeHTML(product.sellerIban || '')}" pattern="GE[0-9]{2}[A-Z]{2}[0-9]{15,16}" required></label>
     <label class="field-label">${escapeHTML(tr('ქალაქი'))}<input name="city" value="${escapeHTML(product.city || '')}" maxlength="60"></label>
     <label class="field-label">${escapeHTML(tr('აღწერა'))}<textarea name="description" rows="4" maxlength="1200">${escapeHTML(product.description || '')}</textarea></label>
     <label class="admin-checkbox"><input type="checkbox" name="localMaker" ${isLocalMakerProduct(product) ? 'checked' : ''}>${escapeHTML(tr('ადგილობრივი შემქმნელი'))}</label>
@@ -1571,32 +2149,6 @@ document.addEventListener('click', event => {
     if (request) { request.status = 'approved'; recordTransaction('payout', -request.amount, { email: request.email, reference: request.id }); }
     adminPanel();
   }
-  const paymentButton = event.target.closest('[data-admin-payment-approve], [data-admin-payment-reject]');
-  if (paymentButton && adminUnlocked) {
-    const requestId = paymentButton.dataset.adminPaymentApprove || paymentButton.dataset.adminPaymentReject;
-    const request = paymentRequests.find(item => item.id === requestId);
-    if (!request || request.status !== 'pending') {
-      showToast(tr('ეს გადახდის მოთხოვნა უკვე დამუშავებულია.'));
-      adminPanel();
-      return;
-    }
-    try {
-      if (paymentButton.hasAttribute('data-admin-payment-approve')) approvePaymentRequest(request);
-      else {
-        request.status = 'rejected';
-        request.reviewedAt = new Date().toISOString();
-      }
-      localStorage.setItem('dz-payment-requests', JSON.stringify(paymentRequests));
-      saveFinance();
-      updateHeader();
-      adminPanel();
-    } catch (error) {
-      request.status = 'pending';
-      showToast(error.message || tr('მოთხოვნის დამუშავება ვერ მოხერხდა.'));
-      adminPanel();
-    }
-    return;
-  }
 });
 document.addEventListener('change', event => {
   const select = event.target.closest('[data-admin-tier]');
@@ -1617,9 +2169,8 @@ document.addEventListener('submit', async event => {
     const price = Number(data.get('price'));
     const name = String(data.get('name') || '').trim();
     const brand = String(data.get('brand') || '').trim();
-    const sellerIban = String(data.get('sellerIban') || '').replace(/\s/g, '').toUpperCase();
-    if (!product || !Number.isFinite(price) || price <= 0 || price > 1000000 || !name || !brand || !validGeorgianIban(sellerIban)) {
-      showToast(tr('მონაცემები ან IBAN არასწორია.'));
+    if (!product || !Number.isFinite(price) || price <= 0 || price > 1000000 || !name || !brand) {
+      showToast(tr('მონაცემები არასწორია.'));
       return;
     }
     product.name = name;
@@ -1627,7 +2178,6 @@ document.addEventListener('submit', async event => {
     product.category = String(data.get('category') || 'სხვა…');
     product.localBrand = product.category === 'ლოკალური ბრენდები';
     product.price = price;
-    product.sellerIban = sellerIban;
     product.city = String(data.get('city') || '').trim();
     product.description = String(data.get('description') || '').trim();
     product.localMaker = data.has('localMaker');
@@ -1715,7 +2265,7 @@ function showQuickView(id) {
     new URL(product.image || 'assets/dropzone-brand-round.png', location.href).href
   );
   const ratingOptions = [1, 2, 3, 4, 5].map(value => `<label class="rating-choice"><input type="radio" name="rating" value="${value}" aria-label="${value} ვარსკვლავი" required><span aria-hidden="true">★</span></label>`).join('');
-  openModal(tr('ნივთის დეტალები'), `<div class="quick-view">${media}<div><span class="product-brand">${escapeHTML(product.brand)} / ${escapeHTML(tr(product.category))}</span><h3>${escapeHTML(productName(product))}</h3><strong class="quick-price">${money(product.price)}</strong><p>${escapeHTML(productDescription(product))}</p><div class="quick-facts"><span>${escapeHTML(tr('ქალაქი'))} <b>${escapeHTML(cityLabel(product.city))}</b></span></div><div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span></div>${sellerSocials}<div class="quick-actions"><button class="button button-primary" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))} <span>＋</span></button><button class="button button-secondary" type="button" data-bargain="${escapeHTML(product.id)}">${escapeHTML(tr('ფასზე შევაჭრება'))}</button><button class="button button-secondary" type="button" data-custom-request="${escapeHTML(product.id)}">${escapeHTML(tr('ინდივიდუალური შეკვეთა'))}</button><button class="button button-secondary" type="button" data-report-type="product" data-report-id="${escapeHTML(product.id)}">რეპორტი</button>${product.sellerUid ? `<button class="button button-secondary" type="button" data-report-type="user" data-report-id="${escapeHTML(product.sellerUid)}">გამყიდველის რეპორტი</button>` : ''}</div><section class="review-section"><h4>შეფასებები</h4><div id="product-rating-summary" class="review-summary"></div><div id="product-review-entries" class="review-list"><p class="demo-note">შეფასებები იტვირთება…</p></div><form id="review-form" data-product-id="${escapeHTML(product.id)}" class="review-form"><fieldset class="rating-picker" data-rating-picker><legend>შეფასება</legend><div class="rating-choices">${ratingOptions}</div><output class="rating-selection" data-rating-selection>აირჩიე 1–5 ვარსკვლავი</output></fieldset><label class="field-label">შენი შეფასება<textarea name="text" rows="3" maxlength="1200" required></textarea></label><button class="button button-primary" type="submit">შეფასების გაგზავნა</button></form></section></div></div>`);
+  openModal(tr('ნივთის დეტალები'), `<div class="quick-view">${media}<div><span class="product-brand">${escapeHTML(product.brand)} / ${escapeHTML(tr(product.category))}</span><h3>${escapeHTML(productName(product))}</h3><strong class="quick-price">${money(product.price)}</strong><p>${escapeHTML(productDescription(product))}</p><div class="quick-facts"><span>${escapeHTML(tr('ქალაქი'))} <b>${escapeHTML(cityLabel(product.city))}</b></span></div><div class="seller-line"><span class="seller-dot ${product.sellerType === 'business' ? 'seller-verified' : ''}"></span><button type="button" class="seller-name" data-seller="${escapeHTML(product.sellerId || '')}" data-product-id="${escapeHTML(product.id)}">${escapeHTML(product.seller || product.brand || tr('ავტორი'))}</button><span class="seller-status">${escapeHTML(sellerLabel(product))}</span></div>${sellerSocials}<div class="quick-actions"><button class="button button-primary" type="button" data-add-cart="${escapeHTML(product.id)}">${escapeHTML(tr('კალათაში დამატება'))}</button><button class="button button-secondary" type="button" data-bargain="${escapeHTML(product.id)}">${escapeHTML(tr('ფასზე შევაჭრება'))}</button><button class="button button-secondary" type="button" data-custom-request="${escapeHTML(product.id)}">${escapeHTML(tr('ინდივიდუალური შეკვეთა'))}</button><button class="button button-secondary" type="button" data-report-type="product" data-report-id="${escapeHTML(product.id)}">რეპორტი</button>${product.sellerUid ? `<button class="button button-secondary" type="button" data-report-type="user" data-report-id="${escapeHTML(product.sellerUid)}">გამყიდველის რეპორტი</button>` : ''}</div><section class="review-section"><h4>შეფასებები</h4><div id="product-rating-summary" class="review-summary"></div><div id="product-review-entries" class="review-list"><p class="demo-note">შეფასებები იტვირთება…</p></div><form id="review-form" data-product-id="${escapeHTML(product.id)}" class="review-form"><fieldset class="rating-picker" data-rating-picker><legend>შეფასება</legend><div class="rating-choices">${ratingOptions}</div><output class="rating-selection" data-rating-selection>აირჩიე 1–5 ვარსკვლავი</output></fieldset><label class="field-label">შენი შეფასება<textarea name="text" rows="3" maxlength="1200" required></textarea></label><button class="button button-primary" type="submit">შეფასების გაგზავნა</button></form></section></div></div>`);
   const chatButton = document.createElement('button');
   chatButton.className = 'button button-secondary';
   chatButton.type = 'button';
@@ -2073,7 +2623,7 @@ function showSellerProfile(sellerId, productId) {
   const sellerName = profile?.name || featuredProduct.seller || featuredProduct.brand || tr('ავტორი');
   const biography = profile?.bio || listings.find(item => item.sellerBio)?.sellerBio || tr('ბიოგრაფია ჯერ არ არის დამატებული.');
   const socials = profile?.socials || listings.find(item => item.socials && Object.keys(item.socials).length)?.socials || {};
-  const profileBadge = artistBadge(profile);
+  const profileBadges = artistBadges(profile);
   const artistImage = featuredProduct.image || 'assets/dropzone-brand-round.png';
   setDynamicPageMeta(
     `${sellerName} | DropZone Artist`,
@@ -2082,7 +2632,7 @@ function showSellerProfile(sellerId, productId) {
   );
   const socialLinks = `${Object.entries(socials).filter(([key, value]) => ['instagram','tiktok','facebook','whatsapp','website'].includes(key) && safeLink(value)).map(([key, value]) => `<a href="${escapeHTML(safeLink(value))}" target="_blank" rel="noreferrer">${escapeHTML(key)} ↗</a>`).join('')}${socials.phone ? `<a href="tel:${escapeHTML(socials.phone)}">${escapeHTML(tr('ტელეფონი'))} ↗</a>` : ''}${socials.email ? `<a href="mailto:${escapeHTML(socials.email)}">${escapeHTML(tr('ელ. ფოსტა'))} ↗</a>` : ''}`;
   const workItems = listings.map(item => `<article class="seller-work"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(productName(item))}" loading="lazy"><div><strong>${escapeHTML(productName(item))}</strong><span>${money(item.price)} · ${escapeHTML(cityLabel(item.city))}</span><button class="text-link" type="button" data-view="${escapeHTML(item.id)}">${escapeHTML(tr('ნივთის დეტალები'))} ↗</button></div></article>`).join('');
-  openModal(tr('შემქმნელის პროფილი'), `<section class="seller-profile"><p class="eyebrow">${escapeHTML(tr('ავტორი'))} / ${escapeHTML(tr(featuredProduct.sellerType === 'business' && isVerifiedProduct(featuredProduct) ? 'Verified Store ⭐' : 'ადგილობრივი შემქმნელი'))}</p><h3>${escapeHTML(sellerName)}</h3>${profileBadge ? `<span class="promo-badge">${escapeHTML(profileBadge)}</span>` : ''}<p class="seller-bio">${escapeHTML(biography)}</p><div class="social-profile">${socialLinks}</div><button class="button button-secondary" type="button" data-share-artist="${escapeHTML(sellerId)}">${escapeHTML(tr('პროფილის გაზიარება'))}</button><h4>${escapeHTML(tr('ჩემი ნამუშევრები'))} · ${listings.length}</h4><div class="seller-work-list">${workItems || `<p class="modal-lead">${escapeHTML(tr('ნამუშევრები ჯერ არ არის.'))}</p>`}</div></section>`);
+  openModal(tr('შემქმნელის პროფილი'), `<section class="seller-profile"><p class="eyebrow">${escapeHTML(tr('ავტორი'))} / ${escapeHTML(tr(featuredProduct.sellerType === 'business' && isVerifiedProduct(featuredProduct) ? 'Verified Store ⭐' : 'ადგილობრივი შემქმნელი'))}</p><h3>${escapeHTML(sellerName)}</h3><div class="artist-badges">${profileBadges.map(badge => `<span class="artist-badge">${escapeHTML(badge)}</span>`).join('')}</div><p class="seller-bio">${escapeHTML(biography)}</p><div class="social-profile">${socialLinks}</div><button class="button button-secondary" type="button" data-share-artist="${escapeHTML(sellerId)}">${escapeHTML(tr('პროფილის გაზიარება'))}</button><h4>${escapeHTML(tr('ჩემი ნამუშევრები'))} · ${listings.length}</h4><div class="seller-work-list">${workItems || `<p class="modal-lead">${escapeHTML(tr('ნამუშევრები ჯერ არ არის.'))}</p>`}</div></section>`);
 }
 function customRequestModal(id) {
   const product = allProducts.find(item => String(item.id) === String(id));
@@ -2110,16 +2660,25 @@ function addToCart(id) {
   showToast('ნივთი კალათაში დაემატა');
 }
 function showCart() {
-  const items = state.cart.map(entry => ({ ...entry, product: allProducts.find(item => String(item.id) === String(entry.id)) })).filter(entry => entry.product);
-  const total = items.reduce((sum, entry) => sum + entry.product.price * entry.quantity, 0);
+  const items = state.cart.map(entry => ({ ...entry, product: allProducts.find(item => String(item.id) === String(entry.id)) }))
+    .filter(entry => entry.product && Number.isFinite(Number(entry.product.price)) && Number(entry.product.price) > 0);
+  const total = items.reduce((sum, entry) => sum + Number(entry.product.price) * Number(entry.quantity || 1), 0);
   const rows = items.length ? items.map(entry => `<div class="cart-row"><img src="${escapeHTML(entry.product.image)}" alt=""><div><b>${escapeHTML(productName(entry.product))}</b><small>${entry.quantity} × ${money(entry.product.price)}</small></div><button type="button" data-remove-cart="${escapeHTML(entry.id)}" aria-label="${escapeHTML(tr('ნივთის წაშლა'))}">×</button></div>`).join('') : `<p class="modal-lead">${escapeHTML(tr('კალათა ჯერ ცარიელია. იპოვე შენი შემდეგი ფავორიტი.'))}</p>`;
   const collectionHref = location.pathname.includes('/about/') || location.pathname.includes('/contact/') ? '../index.html#კოლექცია' : '#კოლექცია';
   openModal(tr('შენი კალათა'), `<div class="cart-list">${rows}</div>${items.length ? `<div class="cart-total"><span>ჯამი</span><strong>${money(total)}</strong></div><p class="demo-note">150 ₾-ზე მეტ შეკვეთაზე მიწოდება უფასოა.</p><button class="button button-primary full-button" data-checkout type="button">გადახდაზე გადასვლა <span>↗</span></button>` : `<a class="button button-primary" href="${collectionHref}">${escapeHTML(tr('კოლექციის ნახვა'))} <span>↗</span></a>`}`);
 }
 function checkoutModal() {
   const items = state.cart.map(entry => ({ ...entry, product: allProducts.find(item => String(item.id) === String(entry.id)) }))
-    .filter(entry => entry.product?.approvalStatus === 'Approved' && (entry.product.itemStatus || 'Available') === 'Available');
-  const total = items.reduce((sum, entry) => sum + entry.product.price, 0);
+    .filter(entry => entry.product?.approvalStatus === 'Approved'
+      && (entry.product.itemStatus || 'Available') === 'Available'
+      && Number.isFinite(Number(entry.product.price)) && Number(entry.product.price) > 0);
+  const total = items.reduce((sum, entry) => sum + Number(entry.product.price), 0);
+  const sellerDeliveryFee = items.length ? Number(items[0].product.sellerDeliveryFee) : NaN;
+  const sellerDeliveryAvailable = Number.isFinite(sellerDeliveryFee)
+    && sellerDeliveryFee >= 0
+    && sellerDeliveryFee <= deliverySettings().sellerFeeCap
+    && items.every(entry => entry.product.sellerDeliveryEnabled === true
+      && Math.round(Number(entry.product.sellerDeliveryFee) * 100) === Math.round(sellerDeliveryFee * 100));
   if (!items.length) {
     state.cart = [];
     saveState();
@@ -2129,7 +2688,7 @@ function checkoutModal() {
     return;
   }
   activePromo = null;
-  openModal(tr('შეკვეთის გაფორმება'), `<p class="modal-lead">${escapeHTML(tr('შეკვეთის ჯამი:'))} <strong id="checkout-total">${money(total)}</strong></p><p class="demo-note">Checkout ამ ვერსიაში სიმულაციაა — რეალური თანხა არ ჩამოიჭრება, ხოლო ბარათის მონაცემები არ შეგყავს.</p><form id="checkout-form" class="modal-form"><label class="field-label">ფასდაკლების კოდი<input name="promoCode" maxlength="32" autocomplete="off"></label><button class="button button-secondary" type="button" data-apply-promo>კოდის გამოყენება</button><p class="form-message" id="promo-message" role="status"></p><label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" required></label><label class="field-label">${escapeHTML(tr('ტელეფონი'))}<input name="phone" type="tel" autocomplete="tel" required></label><label class="field-label">${escapeHTML(tr('მიწოდების მისამართი'))}<input name="address" autocomplete="street-address" required></label><button class="button button-primary full-button" type="submit">${escapeHTML(tr('შეკვეთის დადასტურება'))} <span>↗</span></button></form>`);
+  openModal(tr('შეკვეთის გაფორმება'), `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong id="checkout-total">${money(total)}</strong></p><p><span>მიწოდების საფასური</span><strong>მისამართის მიხედვით სერვერზე გამოითვლება</strong></p><p><span>საბოლოო ჩამოჭრა</span><strong>ბანკთან დადასტურებამდე გამოჩნდება</strong></p></div><p class="demo-note">ბანკის გადახდის დაწყებამდე სერვერი გადაამოწმებს ნივთის ფასს, მიწოდებასა და საკომისიოს. ბარათის მონაცემები DropZone-ზე არ ინახება.</p><form id="checkout-form" class="modal-form"><label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" required></label><label class="field-label">${escapeHTML(tr('ტელეფონი'))}<input name="phone" type="tel" autocomplete="tel" required></label><label class="field-label">ქალაქი<input name="city" autocomplete="address-level2" required></label><label class="field-label">${escapeHTML(tr('მიწოდების მისამართი'))}<input name="address" autocomplete="street-address" required></label><fieldset class="checkout-delivery-methods"><legend>მიწოდების მეთოდი</legend><label><input type="radio" name="deliveryMethod" value="courier" checked><span>DropZone Courier · სერვერზე გამოითვლება</span></label>${sellerDeliveryAvailable ? `<label><input type="radio" name="deliveryMethod" value="seller"><span>Seller Delivery · ${escapeHTML(money(sellerDeliveryFee))}</span></label>` : ''}</fieldset><button class="button button-primary full-button" type="submit">${escapeHTML(tr('გადახდაზე გადასვლა'))} <span>↗</span></button></form>`);
 }
 function cartSubtotal() {
   return state.cart.reduce((sum, item) => {
@@ -2269,6 +2828,22 @@ function authModal(mode = 'register') {
     const hasBonus = (user.bonusTier && user.bonusTier !== 'none') || Number(user.freeBoosts || 0) > 0 || Number(user.commissionDiscount || 0) > 0;
     const bonusStatus = hasBonus ? `<p class="seller-bonus-status">გამყიდველის ბონუსი: <strong>${escapeHTML(user.bonusTier || 'აქტიური')}</strong> · ${Number(user.freeBoosts || 0)} უფასო Boost · საკომისიოს შეღავათი ${Number(user.commissionDiscount || 0)}%</p>` : '';
     openModal(tr('ანგარიში'), `<p class="modal-lead"><strong>${escapeHTML(user.name)}</strong><br>${escapeHTML(accountStatus)}</p>${bonusStatus}${user.bio ? `<p class="seller-bio">${escapeHTML(user.bio)}</p>` : ''}<p class="modal-lead">გამყიდველის ხელმისაწვდომი თანხა: <strong>${money(available)}</strong></p><form id="payout-form" class="modal-form"><label class="field-label">IBAN<input name="iban" autocomplete="off" placeholder="GE00TB0000000000000000" required></label><label class="field-label">გასატანი თანხა<input name="amount" type="number" min="1" max="${available}" step="0.01" required></label><button class="button button-primary" type="submit" ${available < 1 ? 'disabled' : ''}>თანხის გატანა <span>↗</span></button></form>${user.address ? `<p class="demo-note">${escapeHTML(user.address)}</p>` : ''}<div class="social-profile">${profileSocials}${phoneLink}${emailLink}</div><button type="button" class="button button-secondary" data-logout>${escapeHTML(tr('გასვლა'))}</button>`);
+    if (user.role === 'business') {
+      const origin = user.deliveryOrigin || {};
+      const originForm = document.createElement('form');
+      originForm.id = 'delivery-origin-form';
+      originForm.className = 'modal-form';
+      originForm.innerHTML = `<p class="field-hint">ხელოვანის ნაგულისხმევი მიწოდების მდებარეობა</p>
+        <label class="field-label">ქალაქი<input name="city" value="${escapeHTML(origin.city || '')}" required></label>
+        <label class="field-label">უბანი<input name="district" value="${escapeHTML(origin.district || '')}"></label>
+        <label class="field-label">უბანი / მისამართი<input name="address" value="${escapeHTML(origin.address || '')}"></label>
+        ${locationPickerMarkup({ city: 'city', district: 'district', lat: 'lat', lng: 'lng', cityValue: origin.city || '', districtValue: origin.district || '' })}
+        <div class="form-row"><label class="field-label">განედი<input name="lat" type="number" min="-90" max="90" step="any" value="${escapeHTML(origin.lat ?? '')}"></label>
+        <label class="field-label">გრძედი<input name="lng" type="number" min="-180" max="180" step="any" value="${escapeHTML(origin.lng ?? '')}"></label></div>
+        <button class="button button-secondary" type="submit">ნაგულისხმევი მდებარეობის შენახვა</button>
+        <p class="form-message" role="status"></p>`;
+      modalRoot.querySelector('#payout-form')?.before(originForm);
+    }
     const inboxButton = document.createElement('button');
     inboxButton.type = 'button';
     inboxButton.className = 'button button-secondary order-history-open';
@@ -2287,6 +2862,13 @@ function authModal(mode = 'register') {
   }
   const login = mode === 'login';
   openModal(login ? tr('შესვლა') : tr('რეგისტრაცია'), `<div class="account-tabs"><button type="button" data-auth-mode="login" aria-selected="${login}">${escapeHTML(tr('შესვლა'))}</button><button type="button" data-auth-mode="register" aria-selected="${!login}">${escapeHTML(tr('რეგისტრაცია'))}</button></div><form id="auth-form" class="modal-form" data-mode="${login ? 'login' : 'register'}"><label class="field-label">${escapeHTML(tr('ელ. ფოსტა'))}<input name="email" type="email" autocomplete="email" required></label><label class="field-label">${escapeHTML(tr('პაროლი'))}<input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" minlength="6" required></label><div class="register-fields" ${login ? 'hidden' : ''}><label class="field-label">${escapeHTML(tr('სახელი ან მაღაზიის სახელი'))}<input name="name" required></label><label class="field-label">${escapeHTML(tr('ბიო'))}<textarea name="bio" rows="3" maxlength="500"></textarea></label><fieldset class="payment-options"><legend>${escapeHTML(tr('ანგარიშის ტიპი'))}</legend><label><input type="radio" name="role" value="private" checked> ${escapeHTML(tr('კერძო პირი'))}</label><label><input type="radio" name="role" value="business"> ${escapeHTML(tr('კომპანია / მაღაზია'))}</label></fieldset><div class="business-fields" id="auth-business-fields" hidden><p class="field-hint">${escapeHTML(tr('100 ₾ / თვე · 100 ნივთი · დადასტურებული ბეჯი'))}</p>${['address','instagram','tiktok','facebook','whatsapp','website'].map(key => `<label class="field-label">${escapeHTML(tr(key === 'address' ? 'შოურუმის მისამართი' : `${key}-ის ბმული`))}<input name="${key}" type="${key === 'address' ? 'text' : 'url'}" ${key === 'address' ? '' : `placeholder="https://${key === 'website' ? 'example.ge' : `${key}.com/...`}"`}></label>`).join('')}</div><p class="demo-note">${escapeHTML(tr('კერძო პირს აქვს 3 უფასო განცხადება.'))}</p></div><p class="form-message" id="auth-message" role="status"></p><button class="button button-primary" type="submit">${escapeHTML(tr(login ? 'შესვლა' : 'ანგარიშის შექმნა'))} <span>↗</span></button></form>`);
+  const originFields = modalRoot.querySelector('#auth-business-fields');
+  if (originFields) {
+    const locationFields = document.createElement('div');
+    locationFields.className = 'seller-origin-fields';
+    locationFields.innerHTML = `<p class="field-hint">ხელოვანის ნაგულისხმევი მიწოდების მდებარეობა</p><label class="field-label">ქალაქი<input name="originCity" autocomplete="address-level2"></label><label class="field-label">უბანი<input name="originDistrict"></label><label class="field-label">უბანი / მისამართი<input name="originAddress" autocomplete="street-address"></label>${locationPickerMarkup({ city: 'originCity', district: 'originDistrict', lat: 'originLat', lng: 'originLng' })}<div class="form-row"><label class="field-label">განედი<input name="originLat" type="number" min="-90" max="90" step="any"></label><label class="field-label">გრძედი<input name="originLng" type="number" min="-180" max="180" step="any"></label></div>`;
+    originFields.append(locationFields);
+  }
   if (mode === 'register-business') modalRoot.querySelector('[name="role"][value="business"]')?.click();
 }
 
@@ -2313,7 +2895,18 @@ function renderUserOrders(orders) {
       : status === 'delivered'
         ? `Escrow hold: ${escapeHTML(formatOrderDate(order.releaseAt))}`
         : '';
-    return `<article class="order-history-card"><div class="order-history-heading"><strong>შეკვეთა #${escapeHTML(order.id)}</strong><span class="order-status-badge status-${status}">${statusText[status]}</span></div><div class="order-history-items">${products}</div><div class="order-history-meta"><span>შეკვეთის თარიღი: ${escapeHTML(formatOrderDate(order.createdAt))}</span><strong>${money(order.total)}</strong></div>${escrowNote ? `<small class="order-demo-note">${escrowNote}</small>` : ''}<small class="order-demo-note">სატესტო შეკვეთა — რეალური თანხა არ ჩამოჭრილა.</small></article>`;
+    const badges = Array.isArray(order.sellerBadges) ? order.sellerBadges.filter(badge =>
+      ['Founding Artist', 'VIP', 'VIP+'].includes(badge)) : [];
+    const subtotal = Number.isFinite(Number(order.itemSubtotal)) ? Number(order.itemSubtotal)
+      : (order.items || []).reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+    const hasDeliveryFee = order.deliveryFee !== undefined && order.deliveryFee !== null && order.deliveryFee !== ''
+      && Number.isFinite(Number(order.deliveryFee)) && Number(order.deliveryFee) >= 0;
+    const deliveryFee = hasDeliveryFee ? Number(order.deliveryFee) : undefined;
+    const total = Number(order.total);
+    const routeDetails = order.originLocation || order.deliveryLocation || order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null
+      ? `<p><span>${escapeHTML(tr('სავარაუდო მანძილი'))}</span><strong>${escapeHTML(estimatedDistanceValue(order.deliveryDistanceKm))}</strong></p><p class="checkout-receipt-location"><span>${escapeHTML(tr('წარმოშობის მდებარეობა'))}</span><strong>${escapeHTML(locationText(order.originLocation))}</strong></p><p class="checkout-receipt-location"><span>${escapeHTML(tr('მიმღების მდებარეობა'))}</span><strong>${escapeHTML(locationText(order.deliveryLocation || { address: order.deliveryAddress || '' }))}</strong></p>`
+      : '';
+    return `<article class="order-history-card"><div class="order-history-heading"><strong>შეკვეთა #${escapeHTML(order.id)}</strong><span class="order-status-badge status-${status}">${statusText[status]}</span></div><div class="artist-badges">${badges.map(badge => `<span class="artist-badge">${escapeHTML(badge)}</span>`).join('')}</div><div class="order-history-items">${products}</div><div class="delivery-summary"><p><span>ნივთის ფასი</span><strong>${money(subtotal)}</strong></p><p><span>${escapeHTML(order.deliveryMethod || 'მიწოდება')}</span><strong>${escapeHTML(deliveryFeeText(deliveryFee))}</strong></p>${routeDetails}</div><div class="order-history-meta"><span>შეკვეთის თარიღი: ${escapeHTML(formatOrderDate(order.createdAt))}</span><strong>${Number.isFinite(total) ? money(total) : '—'}</strong></div>${escrowNote ? `<small class="order-demo-note">${escrowNote}</small>` : ''}<small class="order-demo-note">${order.paymentStatus === 'pending' ? 'გადახდა არ არის დამუშავებული.' : 'სატესტო შეკვეთა — რეალური თანხა არ ჩამოჭრილა.'}</small></article>`;
   }).join('') : '<p class="demo-note">შეკვეთების ისტორია ცარიელია.</p>';
 }
 function openOrderHistory() {
@@ -2417,8 +3010,10 @@ if (firebaseApi) {
     openSharedArtist();
   }, error => console.error('Unable to subscribe to Firestore products.', error));
   firebaseApi.subscribeSettings(settings => {
-    if (settings.commissionRate === undefined) return;
-    applyCommissionRate(settings.commissionRate);
+    if (settings.commissionRate !== undefined) applyCommissionRate(settings.commissionRate);
+    if (settings.deliverySettings && typeof settings.deliverySettings === 'object') {
+      window.DropZoneDeliverySettings = settings.deliverySettings;
+    }
   }, error => console.error('Unable to subscribe to Firestore settings.', error));
   firebaseApi.subscribeSiteConfig(config => {
     siteConfigOverride = {
@@ -2506,6 +3101,46 @@ document.addEventListener('click', event => {
   }
   const target = event.target.closest('button, a');
   if (!target) return;
+  if (target.matches('[data-use-current-location]')) {
+    requestCurrentLocation(target);
+    return;
+  }
+  if (target.dataset.deliveryMethod) {
+    const form = target.closest('#direct-checkout-form');
+    if (!form) return;
+    form.querySelectorAll('[data-delivery-method]').forEach(option => {
+      const selected = option === target;
+      option.classList.toggle('is-selected', selected);
+      option.setAttribute('aria-pressed', String(selected));
+    });
+    refreshDirectCheckout(form);
+    return;
+  }
+  if (target.dataset.orderNow) {
+    const product = allProducts.find(item => String(item.id) === String(target.dataset.orderNow));
+    if (!product || product.approvalStatus !== 'Approved' || product.itemStatus === 'Sold') {
+      showToast('ეს ნამუშევარი ამჟამად ხელმისაწვდომი არ არის.');
+      return;
+    }
+    const authUser = firebaseApi?.getCurrentUser();
+    if (firebaseApi && !authUser) {
+      authModal('login');
+      showToast('შეკვეთის გასაფორმებლად შედი დადასტურებულ ანგარიშში.');
+      return;
+    }
+    if (firebaseApi && !authUser.emailVerified) {
+      firebaseApi.refreshCurrentUser().then(verified => {
+        if (verified) startDirectOrder(product);
+        else showToast('შეკვეთამდე ელფოსტა უნდა დაადასტურო.');
+      }).catch(error => {
+        console.error('Unable to refresh customer email verification.', error);
+        showToast('ელფოსტის დადასტურების მდგომარეობა ვერ განახლდა.');
+      });
+      return;
+    }
+    startDirectOrder(product);
+    return;
+  }
   if (target.matches('a') && !document.getElementById('listing-form')) {
     const url = new URL(target.href, location.href);
     if (url.origin === location.origin && url.pathname.endsWith('/contact/index.html')) {
@@ -2594,7 +3229,17 @@ document.addEventListener('click', event => {
     openModal(tr(target.dataset.openLegal === 'terms' ? 'წესები და პირობები' : 'კონფიდენციალურობა'), `<div class="legal-copy">${legal}</div>`);
     return;
   }
-  if (target.matches('[data-simulate-payment]')) { completeSimulatedPayment(); return; }
+  if (target.matches('[data-payment-signin]')) {
+    savePendingPaymentAuth();
+    authModal('login');
+    return;
+  }
+  if (target.matches('[data-payment-provider]')) { requestBankConfirmation(target.dataset.paymentProvider); return; }
+  if (target.matches('[data-payment-confirm]')) { completeBankPayment(target.dataset.paymentConfirm); return; }
+  if (target.matches('[data-payment-redirect]')) {
+    if (activePayment?.redirectUrl) window.location.assign(activePayment.redirectUrl);
+    return;
+  }
   if (target.matches('[data-open-balance]')) balanceModal();
   if (target.matches('[data-language]')) { state.language = target.dataset.language; applyLanguage(); }
   if (target.id === 'auth-open') authModal(storage.read('dz-user', null) ? 'profile' : 'register');
@@ -2757,9 +3402,101 @@ document.addEventListener('change', event => {
     const businessFields = document.getElementById('business-fields');
     if (businessFields) businessFields.hidden = event.target.value !== 'business';
   }
+  if (event.target.name === 'originMode') {
+    const form = event.target.form;
+    const custom = form?.querySelector('.custom-origin-fields');
+    if (custom) custom.hidden = event.target.value !== 'custom';
+    form?.querySelectorAll('[name="originMode"]').forEach(input => {
+      input.closest('label')?.classList.toggle('is-selected', input.checked);
+    });
+  }
+  if (event.target.name === 'sellerDeliveryEnabled') {
+    const feeField = event.target.form?.querySelector('.seller-fee-field');
+    if (feeField) feeField.hidden = !event.target.checked;
+    event.target.closest('label')?.classList.toggle('is-selected', event.target.checked);
+  }
+});
+document.addEventListener('input', event => {
+  const picker = event.target.closest?.('[data-location-picker]');
+  if (picker && (event.target.name === picker.dataset.cityField || event.target.name === picker.dataset.districtField)) {
+    for (const coordinateName of [picker.dataset.latField, picker.dataset.lngField]) {
+      const coordinateInput = picker.closest('form')?.elements.namedItem(coordinateName);
+      if (coordinateInput) coordinateInput.value = '';
+    }
+  }
+  const form = event.target.closest?.('#direct-checkout-form');
+  if (form) refreshDirectCheckout(form);
+});
+document.addEventListener('change', event => {
+  const paymentInput = event.target.closest?.('[data-payment-method-radio]');
+  if (paymentInput) {
+    paymentInput.closest('fieldset')?.querySelectorAll('.checkout-payment-option').forEach(option => {
+      option.classList.toggle('is-selected', option.contains(paymentInput));
+    });
+    return;
+  }
+  const picker = event.target.closest?.('[data-location-picker]');
+  if (!picker || !event.target.matches('[data-location-city-picker], [data-location-district-picker]')) return;
+  const form = picker.closest('form');
+  const isCity = event.target.matches('[data-location-city-picker]');
+  const fieldName = isCity ? picker.dataset.cityField : picker.dataset.districtField;
+  const field = form?.elements.namedItem(fieldName);
+  if (!field) return;
+  field.value = event.target.value;
+  for (const coordinateName of [picker.dataset.latField, picker.dataset.lngField]) {
+    const coordinateInput = form.elements.namedItem(coordinateName);
+    if (coordinateInput) coordinateInput.value = '';
+  }
+  if (isCity) {
+    const districtInput = form.elements.namedItem(picker.dataset.districtField);
+    const districtPicker = picker.querySelector('[data-location-district-picker]');
+    if (districtPicker) {
+      districtPicker.innerHTML = quickDistrictOptions(event.target.value, districtInput?.value || '');
+      districtPicker.value = districtInput?.value || '';
+    }
+  }
+  field.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 document.addEventListener('submit', async event => {
+  if (event.target.id === 'delivery-origin-form') {
+    event.preventDefault();
+    const form = event.target;
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const latText = String(data.get('lat') || '').trim();
+    const lngText = String(data.get('lng') || '').trim();
+    if ((latText && !lngText) || (!latText && lngText)
+      || (latText && lngText && !validCoordinates({ lat: latText, lng: lngText }))) {
+      form.querySelector('.form-message').textContent = 'კოორდინატები შეიყვანე სწორად ან დატოვე ორივე ველი ცარიელი.';
+      return;
+    }
+    const origin = {
+      city: String(data.get('city') || '').trim(),
+      district: String(data.get('district') || '').trim(),
+      address: String(data.get('address') || '').trim(),
+      ...(latText && lngText ? { lat: Number(latText), lng: Number(lngText) } : {})
+    };
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      if (firebaseApi) await firebaseApi.updateDeliveryOrigin(origin);
+      const user = storage.read('dz-user', null);
+      if (user) {
+        user.deliveryOrigin = origin;
+        storage.write('dz-user', user);
+        users = users.map(entry => entry.email === user.email ? { ...entry, deliveryOrigin: origin } : entry);
+        storage.write('dz-users', users);
+      }
+      form.querySelector('.form-message').textContent = 'მდებარეობა შენახულია.';
+    } catch (error) {
+      console.error('Unable to save artist delivery origin.', error);
+      form.querySelector('.form-message').textContent = error.message || 'მდებარეობის შენახვა ვერ მოხერხდა.';
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   if (event.target.id === 'review-form') {
     event.preventDefault();
     const form = event.target;
@@ -2826,6 +3563,11 @@ document.addEventListener('submit', async event => {
     if (!currentUser()) { authModal('login'); showToast(tr('ბალანსის შესავსებად ჯერ შედი ანგარიშში.')); return; }
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) { showToast(tr('შეამოწმე თანხა და ნაშთი.')); return; }
     openPaymentRequest('topup', amount, { email: currentUser().email });
+    return;
+  }
+  if (event.target.id === 'direct-checkout-form') {
+    event.preventDefault();
+    await submitDirectOrder(event.target);
     return;
   }
   if (event.target.id === 'partnership-form') {
@@ -2914,6 +3656,14 @@ document.addEventListener('submit', async event => {
       role,
       bio: String(data.get('bio') || '').trim(),
       address: String(data.get('address') || '').trim(),
+      ...(role === 'business' ? { deliveryOrigin: {
+        city: String(data.get('originCity') || '').trim(),
+        district: String(data.get('originDistrict') || '').trim(),
+        address: String(data.get('originAddress') || '').trim(),
+        ...(String(data.get('originLat') || '').trim() && String(data.get('originLng') || '').trim()
+          ? { lat: Number(data.get('originLat')), lng: Number(data.get('originLng')) }
+          : {})
+      } } : {}),
       socials
     };
     if (firebaseApi) {
@@ -2931,10 +3681,13 @@ document.addEventListener('submit', async event => {
         state.balance = Number(user.balance || 0);
         saveState();
         updateHeader();
+        const paymentResume = pendingPaymentAuth;
+        pendingPaymentAuth = null;
         closeModal();
         showToast(form.dataset.mode === 'login'
           ? tr('შესვლა წარმატებულია.')
           : 'ანგარიში შეიქმნა. შეკვეთის გასაფორმებლად ელფოსტა დაადასტურე.');
+        await resumePaymentAfterAuth(paymentResume);
       } catch (error) {
         console.error('Firebase customer authentication failed.', error);
         if (message) message.textContent = error.message || 'Firebase ანგარიშში შესვლა ვერ მოხერხდა.';
@@ -2949,7 +3702,10 @@ document.addEventListener('submit', async event => {
       if (user.banned) { if (message) message.textContent = 'ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.'; return; }
       state.balance = Number(user.balance || 0);
       storage.write('dz-user', user); saveState(); updateHeader();
+      const paymentResume = pendingPaymentAuth;
+      pendingPaymentAuth = null;
       closeModal(); showToast(tr('შესვლა წარმატებულია.'));
+      await resumePaymentAfterAuth(paymentResume);
       return;
     }
     const user = {
@@ -2975,23 +3731,10 @@ document.addEventListener('submit', async event => {
   if (event.target.id === 'checkout-form') {
     event.preventDefault();
     if (!event.target.reportValidity()) return;
-    if (activePromo) {
-      try {
-        const promo = await firebaseApi.getPromoCode(activePromo.code);
-        const expiry = promo?.expiresAt ? new Date(`${promo.expiresAt}T23:59:59`) : null;
-        if (!promo || promo.active !== true || Number(promo.discountPercent) !== activePromo.discountPercent
-          || Number(promo.discountPercent) < 1 || Number(promo.discountPercent) > 99
-          || !expiry || Number.isNaN(expiry.getTime()) || expiry < new Date()) {
-          throw new Error('პრომო კოდის ვადა გასულია ან კოდი გაუქმებულია.');
-        }
-      } catch (error) {
-        activePromo = null;
-        showToast(error.message || 'პრომო კოდის ხელახალი შემოწმება ვერ მოხერხდა.');
-        return;
-      }
-    }
     const availableItems = state.cart.map(entry => ({ entry, product: allProducts.find(item => String(item.id) === String(entry.id)) }))
-      .filter(row => row.product?.approvalStatus === 'Approved' && (row.product.itemStatus || 'Available') === 'Available');
+      .filter(row => row.product?.approvalStatus === 'Approved'
+        && (row.product.itemStatus || 'Available') === 'Available'
+        && Number.isFinite(Number(row.product.price)) && Number(row.product.price) > 0);
     if (availableItems.length !== state.cart.length) {
       state.cart = availableItems.map(({ product }) => ({ id: product.id, quantity: 1 }));
       saveState();
@@ -3002,41 +3745,28 @@ document.addEventListener('submit', async event => {
     }
     const groups = new Map();
     for (const { product } of availableItems) {
-      const iban = String(product.sellerIban || PLATFORM_IBAN).replace(/\s/g, '').toUpperCase();
-      if (!validGeorgianIban(iban)) {
-        showToast(tr('ამ ნივთის გამყიდველს ჯერ არ აქვს მითითებული IBAN.'));
-        return;
-      }
       const sellerId = product.sellerId || product.id;
-      const group = groups.get(sellerId) || { sellerId, sellerIban: iban, productIds: [], amount: 0 };
-      if (group.sellerIban !== iban) {
-        showToast(tr('ერთ შეკვეთაში მხოლოდ ერთი გამყიდველის ნივთების გადახდა შეიძლება.'));
-        return;
-      }
+      const group = groups.get(sellerId) || { sellerId, productIds: [], amount: 0 };
       group.productIds.push(product.id);
       group.amount += Number(product.price);
       groups.set(sellerId, group);
+    }
+    if (groups.size > 1) {
+      closeModal();
+      showCart();
+      showToast('სხვადასხვა გამყიდველის ნივთები ცალ-ცალკე უნდა გადაიხადო. კალათიდან ამოირჩიე ერთი გამყიდველის ნივთები.');
+      return;
     }
     const data = new FormData(event.target);
     checkoutBuyer = {
       name: String(data.get('name') || '').trim(),
       phone: String(data.get('phone') || '').trim(),
+      city: String(data.get('city') || '').trim(),
       address: String(data.get('address') || '').trim(),
+      deliveryMethod: String(data.get('deliveryMethod') || 'courier'),
       email: currentUser()?.email || ''
     };
     checkoutQueue = [...groups.values()];
-    if (activePromo) {
-      const totalCents = checkoutQueue.reduce((sum, group) => sum + Math.round(group.amount * 100), 0);
-      let discountLeft = Math.round(totalCents * activePromo.discountPercent / 100);
-      checkoutQueue.forEach((group, index) => {
-        const discountCents = index === checkoutQueue.length - 1
-          ? discountLeft
-          : Math.min(discountLeft, Math.round(totalCents * activePromo.discountPercent / 100 * (group.amount / (totalCents / 100))));
-        group.amount = Math.max(0, Math.round(group.amount * 100 - discountCents) / 100);
-        group.promoCode = activePromo.code;
-        discountLeft -= discountCents;
-      });
-    }
     openNextCheckoutPayment();
   }
   if (event.target.id === 'payout-form') {
@@ -3087,10 +3817,12 @@ document.addEventListener('submit', async event => {
     }
     const promotion = data.get('promotion') || 'free';
     const promotionCosts = { free: 0, vip: 3, vipplus: 7, premium: 15 };
-    const sellerIban = String(data.get('sellerIban') || '').replace(/\s/g, '').toUpperCase();
-    if (!validGeorgianIban(sellerIban)) {
-      showToast(tr('შეამოწმე IBAN'));
-      form.querySelector('[name="sellerIban"]')?.focus();
+    const sellerDeliveryEnabled = data.get('sellerDeliveryEnabled') === 'on';
+    const sellerDeliveryFee = sellerDeliveryEnabled ? Number(data.get('sellerDeliveryFee')) : null;
+    if (sellerDeliveryEnabled && (!Number.isFinite(sellerDeliveryFee) || sellerDeliveryFee < 0
+      || sellerDeliveryFee > deliverySettings().sellerFeeCap)) {
+      showToast(`Seller Delivery-ის საფასური უნდა იყოს 0–${deliverySettings().sellerFeeCap} ₾.`);
+      form.querySelector('[name="sellerDeliveryFee"]')?.focus();
       return;
     }
     const mediaFile = data.get('image');
@@ -3114,7 +3846,23 @@ document.addEventListener('submit', async event => {
     const business = role === 'business';
     const socialKeys = ['instagram','tiktok','facebook','whatsapp','website'];
     const socials = Object.fromEntries([...socialKeys, 'email', 'phone'].map(key => [key, data.get(key) || user?.socials?.[key] || '']));
-    let newProduct = { id: `user-${Date.now()}`, name: String(data.get('name')).trim(), brand: business ? data.get('storeName') : user?.name || 'DropZone', category: data.get('category'), tags: data.getAll('tags').map(tag => String(tag)), price: Number(data.get('price')), city: data.get('city'), sellerType: business ? 'business' : 'private', verified: business && user?.verified === true, seller: business ? data.get('storeName') : user?.name || 'კერძო შემქმნელი', sellerId: String(user?.email || sellerIban).toLowerCase(), sellerIban, sellerBio: user?.bio || '', image: imageData, mediaUrl: '', mediaType: mediaFile.type.startsWith('video/') ? 'video' : 'image', fileName: mediaFile.name, description: data.get('description'), promotion: 'free', promotionExpires: 0, approvalStatus: 'Pending', itemStatus: 'Available', socials, address: business ? data.get('address') || user?.address || '' : '' };
+    let newProduct = { id: `user-${Date.now()}`, name: String(data.get('name')).trim(), brand: business ? data.get('storeName') : user?.name || 'DropZone', category: data.get('category'), tags: data.getAll('tags').map(tag => String(tag)), price: Number(data.get('price')), city: data.get('city'), sellerType: business ? 'business' : 'private', verified: business && user?.verified === true, seller: business ? data.get('storeName') : user?.name || 'კერძო შემქმნელი', sellerId: String(user?.email || '').toLowerCase(), sellerBio: user?.bio || '', image: imageData, mediaUrl: '', mediaType: mediaFile.type.startsWith('video/') ? 'video' : 'image', fileName: mediaFile.name, description: data.get('description'), promotion: 'free', promotionExpires: 0, approvalStatus: 'Pending', itemStatus: 'Available', socials, address: business ? data.get('address') || user?.address || '' : '' };
+    const customOrigin = data.get('originMode') === 'custom';
+    const originCity = String(customOrigin ? data.get('originCity') || '' : user?.deliveryOrigin?.city || data.get('city') || '').trim();
+    const originDistrict = String(customOrigin ? data.get('originDistrict') || '' : user?.deliveryOrigin?.district || '').trim();
+    const originAddress = String(customOrigin ? data.get('originAddress') || '' : user?.deliveryOrigin?.address || (business ? data.get('address') || '' : '')).trim();
+    const originLat = String(customOrigin ? data.get('originLat') || '' : user?.deliveryOrigin?.lat ?? '').trim();
+    const originLng = String(customOrigin ? data.get('originLng') || '' : user?.deliveryOrigin?.lng ?? '').trim();
+    newProduct.originLocation = {
+      city: originCity || String(data.get('city') || '').trim(),
+      district: originDistrict,
+      address: originAddress,
+      ...(originLat && originLng && validCoordinates({ lat: originLat, lng: originLng })
+        ? { lat: Number(originLat), lng: Number(originLng) }
+        : {})
+    };
+    newProduct.sellerDeliveryEnabled = sellerDeliveryEnabled;
+    if (sellerDeliveryEnabled) newProduct.sellerDeliveryFee = sellerDeliveryFee;
     newProduct.sellerUid = String(user?.uid || '');
     newProduct.localMaker = business || data.get('localMaker') === 'on';
     if (firebaseApi) {

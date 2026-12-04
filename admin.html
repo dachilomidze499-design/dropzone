@@ -66,7 +66,26 @@
       </section>
       <section id="panel-payments" class="admin-dashboard-card admin-tab-panel" role="tabpanel" aria-labelledby="tab-payments" hidden>
         <div class="admin-dashboard-card-heading"><div><p class="eyebrow">02 / PAYMENTS</p><h2>გადახდები და ბალანსის მოთხოვნები</h2></div></div>
-        <p class="demo-note">დადასტურებამდე გადაამოწმე ტრანზაქციის ნომერი და თანხა ბანკის ამონაწერში.</p>
+        <p class="demo-note">გადახდის სტატუსი განახლდება მხოლოდ ბანკის server-to-server დადასტურების შემდეგ.</p>
+        <form id="payment-settings-form" class="admin-settings-form admin-grid-form">
+          <label class="field-label">VIP ფასი (₾)<input name="vipPrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <label class="field-label">VIP+ ფასი (₾)<input name="vipplusPrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <label class="field-label">Premium ფასი (₾)<input name="premiumPrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <label class="field-label">VIP ხანგრძლივობა (დღე)<input name="vipDays" type="number" min="1" max="3650" step="1" required></label>
+          <label class="field-label">VIP+ ხანგრძლივობა (დღე)<input name="vipplusDays" type="number" min="1" max="3650" step="1" required></label>
+          <label class="field-label">Premium ხანგრძლივობა (დღე)<input name="premiumDays" type="number" min="1" max="3650" step="1" required></label>
+          <label class="field-label">5 განცხადების პაკეტი (₾)<input name="fivePrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <label class="field-label">Unlimited პაკეტი (₾)<input name="unlimitedPrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <label class="field-label">Business პაკეტი (₾)<input name="businessPrice" type="number" min="0" max="100000" step="0.01" required></label>
+          <button class="button button-primary" type="submit">VIP და პაკეტების პარამეტრების შენახვა</button>
+        </form>
+        <p id="payment-settings-message" class="form-message" role="status"></p>
+        <div class="admin-inline-form">
+          <label class="field-label">ტიპი<select id="payment-filter-type"><option value="">ყველა</option><option>PRODUCT_PURCHASE</option><option>STATUS_UPGRADE</option><option>LISTING_BOOST</option><option>PLAN_UPGRADE</option><option>BALANCE_TOPUP</option></select></label>
+          <label class="field-label">ბანკი<select id="payment-filter-bank"><option value="">ყველა</option><option value="tbc">TBC</option><option value="bog">BOG</option></select></label>
+          <label class="field-label">მიწოდება<select id="payment-filter-delivery"><option value="">ყველა</option><option value="courier">DropZone Courier</option><option value="seller">Seller Delivery</option></select></label>
+          <label class="field-label">სტატუსი<select id="payment-filter-status"><option value="">ყველა</option><option>SUCCEEDED</option><option>PROCESSING</option><option>FAILED</option><option>REFUNDED</option></select></label>
+        </div>
         <div id="admin-payments" class="admin-payments"></div>
       </section>
       <section id="panel-products" class="admin-dashboard-card admin-tab-panel" role="tabpanel" aria-labelledby="tab-products" hidden>
@@ -75,7 +94,7 @@
       </section>
       <section id="panel-orders" class="admin-dashboard-card admin-tab-panel" role="tabpanel" aria-labelledby="tab-orders" hidden>
         <div class="admin-dashboard-card-heading"><div><p class="eyebrow">04 / ORDER TRACKING</p><h2>მყიდველთა შეკვეთები</h2></div></div>
-        <p class="demo-note">Checkout ამჟამად სატესტო რეჟიმშია: რეალური თანხა არ ჩამოიჭრება. ჩაბარების შემდეგ Escrow/hold აღირიცხება 5 დღით.</p>
+        <p class="demo-note">გადახდის საბოლოო სტატუსი ბანკისგან გადამოწმებულია. შეკვეთების მიწოდება და seller balance-ის გათავისუფლება ცალკე workflow-ით хორციელდება.</p>
         <div id="admin-orders" class="admin-listings"></div>
       </section>
       <section id="panel-finance" class="admin-dashboard-card admin-tab-panel" role="tabpanel" hidden>
@@ -214,6 +233,17 @@
         </form>
         <p class="demo-note">შენახული პროცენტი გამოიყენება შეკვეთის საკომისიოსა და გამყიდველის წილის გამოსათვლელად.</p>
         <p id="commission-message" class="form-message" role="status"></p>
+      </section>
+      <section class="admin-dashboard-card">
+        <div class="admin-dashboard-card-heading"><div><p class="eyebrow">05 / DELIVERY</p><h2>Delivery Settings</h2></div></div>
+        <form id="delivery-settings-form" class="admin-settings-form admin-grid-form">
+          <label class="field-label">Courier-ის საწყისი საფასური (₾)<input name="baseFee" type="number" min="0" max="100" step="0.01" required></label>
+          <label class="field-label">ფასი კილომეტრზე (₾)<input name="perKmRate" type="number" min="0" max="100" step="0.01" required></label>
+          <label class="field-label">ფიქსირებული fallback ტარიფი (₾)<input name="fallbackRate" type="number" min="0" max="100" step="0.01" required></label>
+          <label class="field-label">Seller Delivery-ის მაქსიმუმი (₾)<input name="sellerFeeCap" type="number" min="5" max="15" step="0.01" required></label>
+          <button class="button button-primary" type="submit">მიწოდების პარამეტრების შენახვა</button>
+        </form>
+        <p id="delivery-settings-message" class="form-message" role="status"></p>
       </section>
     </div>
   </main>

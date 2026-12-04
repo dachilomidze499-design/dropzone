@@ -69,6 +69,14 @@ test('offline admin moderates the storefront product localStorage records', asyn
   assert.deepEqual(read('dz_listings'), []);
 });
 
+test('offline admin saves delivery pricing settings for the storefront', async () => {
+  const { api, read } = createOfflineAdminApi({});
+  await api.getSession();
+  const settings = { baseFee: 3, perKmRate: 0.75, fallbackRate: 6, sellerFeeCap: 15 };
+  await api.saveDeliverySettings(settings);
+  assert.deepEqual(read('dz-delivery-settings'), settings);
+});
+
 test('offline admin loads and advances local storefront orders', async () => {
   const { api, read } = createOfflineAdminApi({
     'dz-user-products': [{ id: 'local-item', name: 'Local item', price: 25 }],

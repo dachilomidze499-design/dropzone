@@ -140,6 +140,24 @@ test('admin commission changes persist in the shared settings snapshot', async (
   assert.equal(snapshot.body.result.settings.commissionRate, 17.5);
 });
 
+test('delivery pricing settings persist and seller caps stay within the configured range', async () => {
+  const login = await dispatch('POST', { action: 'login', pin: testPin });
+  const cookie = login.headers['Set-Cookie'].split(';')[0];
+  const settings = { baseFee: 3, perKmRate: 0.75, fallbackRate: 6, sellerFeeCap: 15 };
+
+  const saved = await dispatch('POST', { action: 'save-delivery-settings', settings }, { cookie });
+  assert.equal(saved.statusCode, 200);
+  const snapshot = await dispatch('POST', { action: 'snapshot' }, { cookie });
+  assert.deepEqual(snapshot.body.result.settings.deliverySettings, settings);
+
+  const invalid = await dispatch('POST', {
+    action: 'save-delivery-settings',
+    settings: { ...settings, sellerFeeCap: 16 }
+  }, { cookie });
+  assert.equal(invalid.statusCode, 400);
+  assert.equal(invalid.body.error, 'invalid_delivery_settings');
+});
+
 test('production PIN throttling reports missing Firebase configuration', async () => {
   delete process.env.DROPZONE_ADMIN_MODE;
   const correctlyEntered = await dispatch('POST', { action: 'login', pin: testPin });

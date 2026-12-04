@@ -2,6 +2,13 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const adminApi = require('../api/admin');
+const paymentRoutes = {
+  '/api/payments/tbc/create': require('../api/payments/tbc/create'),
+  '/api/payments/tbc/callback': require('../api/payments/tbc/callback'),
+  '/api/payments/bog/create': require('../api/payments/bog/create'),
+  '/api/payments/bog/callback': require('../api/payments/bog/callback'),
+  '/api/payments/status': require('../api/payments/status')
+};
 
 const root = path.resolve(__dirname, '..');
 const envPath = path.join(root, '.env.local');
@@ -79,6 +86,58 @@ async function handleAdminRequest(req, res) {
   }
 }
 
+async function handlePaymentRequest(req, res) {
+  try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const route = paymentRoutes[url.pathname];
+    if (!route) {
+      respondJson(res, 404, { ok: false, error: 'not_found' });
+      return;
+    }
+    if (['/api/payments/tbc/callback', '/api/payments/bog/callback'].includes(url.pathname)) {
+      req.body = await readRawRequestBody(req);
+    } else if (req.method === 'POST') {
+      const rawBody = await readRawRequestBody(req);
+      try {
+        req.body = rawBody.length ? JSON.parse(rawBody.toString('utf8')) : {};
+      } catch {
+        respondJson(res, 400, { ok: false, error: 'invalid_json' });
+        return;
+      }
+    }
+    const adapter = {
+      setHeader: (name, value) => res.setHeader(name, value),
+      status(code) {
+        res.statusCode = code;
+        return this;
+      },
+      json(data) {
+        if (res.writableEnded) return this;
+        res.end(JSON.stringify(data));
+        return this;
+      }
+    };
+    await route(req, adapter);
+    if (!res.writableEnded) res.end();
+  } catch (error) {
+    respondJson(res, error.status || 500, {
+      ok: false,
+      error: error.status === 413 ? 'payload_too_large' : 'payment_api_error'
+    });
+  }
+}
+
+async function readRawRequestBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 65536) throw Object.assign(new Error('Request body too large.'), { status: 413 });
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
 function resolveStaticPath(urlPath) {
   let pathname;
   try {
@@ -87,6 +146,8 @@ function resolveStaticPath(urlPath) {
     return null;
   }
   if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/payment/success') pathname = '/payment-success.html';
+  if (pathname === '/payment/fail') pathname = '/payment-fail.html';
   const filePath = path.resolve(root, `.${pathname}`);
   return filePath.startsWith(`${root}${path.sep}`) ? filePath : null;
 }
@@ -119,8 +180,13 @@ async function handleStaticRequest(req, res) {
 loadLocalEnvironment();
 const port = Number(process.env.PORT || 3000);
 const server = http.createServer((req, res) => {
-  if (req.url?.split('?')[0] === '/api/admin') {
+  const pathname = req.url?.split('?')[0];
+  if (pathname === '/api/admin') {
     handleAdminRequest(req, res);
+    return;
+  }
+  if (pathname?.startsWith('/api/payments/')) {
+    handlePaymentRequest(req, res);
     return;
   }
   handleStaticRequest(req, res);

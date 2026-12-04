@@ -82,7 +82,10 @@
         profileCollection: 'users'
       })),
       userProfiles: [],
-      settings: { commissionRate: Number(readLocal('dz-commission-rate', 12)) },
+      settings: {
+        commissionRate: Number(readLocal('dz-commission-rate', 12)),
+        deliverySettings: readLocal('dz-delivery-settings', { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 })
+      },
       siteConfig: readLocal('dz-site-config', {}),
       transactions: localList('dz-transactions'),
       payouts: localList('dz-payout-requests'),
@@ -138,6 +141,10 @@
         throw localError('invalid_commission_rate', 'საკომისიო უნდა იყოს 0-დან 100%-მდე.');
       }
       writeLocal('dz-commission-rate', rate);
+      return { saved: true };
+    }
+    if (action === 'save-delivery-settings') {
+      writeLocal('dz-delivery-settings', payload.settings);
       return { saved: true };
     }
     if (action === 'update-user') {
@@ -264,7 +271,7 @@
   window.addEventListener('storage', event => {
     if (![
       'dz-user-products', 'dz_listings', 'dz-users', 'dz-payment-requests',
-      'dz-orders', 'dz-commission-rate', 'dz-transactions', 'dz-payout-requests',
+      'dz-orders', 'dz-commission-rate', 'dz-delivery-settings', 'dz-transactions', 'dz-payout-requests',
       'dz-site-config'
     ].includes(event.key)) return;
     refreshSoon();
@@ -347,7 +354,7 @@
       return collectionSubscription('products', onChange, onError);
     },
     subscribeAdminPayments(onChange, onError) {
-      return collectionSubscription('paymentRequests', onChange, onError);
+      return collectionSubscription('transactions', onChange, onError);
     },
     subscribeAdminUsers(onChange, onError) {
       return subscribe(snapshot => {
@@ -398,6 +405,9 @@
     },
     saveCommissionRate(rate) {
       return call('save-commission', { rate });
+    },
+    saveDeliverySettings(settings) {
+      return call('save-delivery-settings', { settings });
     },
     updateOrderStatus(id, status) {
       return call('update-order', { id, status });

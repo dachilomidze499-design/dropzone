@@ -184,7 +184,7 @@
       };
     },
     subscribeAdminPayments(onChange, onError) {
-      return paymentRequests.onSnapshot(snapshot => {
+      return db.collection('transactions').onSnapshot(snapshot => {
         onChange(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })));
       }, onError);
     },
@@ -359,6 +359,7 @@
         bio: String(profile.bio || '').trim(),
         address: String(profile.address || '').trim(),
         socials: profile.socials || {},
+        ...(profile.deliveryOrigin ? { deliveryOrigin: profile.deliveryOrigin } : {}),
         verified: false,
         vip: false,
         banned: false,
@@ -404,6 +405,24 @@
       const snapshot = userSnapshot.exists ? userSnapshot : await legacyUserProfiles.doc(String(uid)).get();
       return snapshot.exists ? snapshot.data() : null;
     },
+    async updateDeliveryOrigin(origin) {
+      const user = firebase.auth?.().currentUser;
+      if (!user) throw new Error('მდებარეობის შესანახად ანგარიშში შესვლაა საჭირო.');
+      const value = {
+        city: String(origin.city || '').trim().slice(0, 100),
+        district: String(origin.district || '').trim().slice(0, 120),
+        address: String(origin.address || '').trim().slice(0, 300),
+        ...(String(origin.lat ?? '').trim() && String(origin.lng ?? '').trim()
+          && Number.isFinite(Number(origin.lat)) && Number.isFinite(Number(origin.lng))
+          ? { lat: Number(origin.lat), lng: Number(origin.lng) }
+          : {})
+      };
+      const userRef = users.doc(user.uid);
+      const userSnapshot = await userRef.get();
+      const profileRef = userSnapshot.exists ? userRef : legacyUserProfiles.doc(user.uid);
+      await profileRef.update({ deliveryOrigin: value });
+      return value;
+    },
     async createOrder(order) {
       const user = firebase.auth?.().currentUser;
       if (!user || !(await user.getIdTokenResult(true)).claims.email_verified) {
@@ -423,6 +442,12 @@
       }
       const total = Number(order.total);
       if (!Number.isFinite(total) || total <= 0) throw new Error('შეკვეთის ჯამი არასწორია.');
+      const itemSubtotal = order.itemSubtotal === undefined ? total : Number(order.itemSubtotal);
+      const deliveryFee = order.deliveryFee === undefined ? 0 : Number(order.deliveryFee);
+      if (!Number.isFinite(itemSubtotal) || itemSubtotal <= 0 || !Number.isFinite(deliveryFee) || deliveryFee < 0
+        || Math.abs(total - itemSubtotal - deliveryFee) > 0.01) {
+        throw new Error('შეკვეთის ნივთისა და მიწოდების თანხები არასწორია.');
+      }
       const requestedId = String(order.id || '').trim();
       if (requestedId.length > 160 || requestedId.includes('/')) throw new Error('შეკვეთის ID არასწორია.');
       const ref = requestedId ? db.collection('orders').doc(requestedId) : db.collection('orders').doc();
@@ -434,12 +459,35 @@
         deliveryAddress: String(order.deliveryAddress || '').trim().slice(0, 500),
         sellerId: String(order.sellerId || '').slice(0, 160),
         items,
+        itemSubtotal,
+        deliveryFee,
         total,
-        paymentStatus: 'simulated',
+        paymentStatus: order.paymentStatus === 'pending' ? 'pending' : 'simulated',
         status: 'pending',
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
+      if (Array.isArray(order.sellerBadges)) {
+        record.sellerBadges = [...new Set(order.sellerBadges.filter(badge =>
+          ['Founding Artist', 'VIP', 'VIP+'].includes(badge)))];
+      }
+      if (order.deliveryMethod) record.deliveryMethod = String(order.deliveryMethod).slice(0, 40);
+      if (order.originLocation && typeof order.originLocation === 'object') record.originLocation = order.originLocation;
+      if (order.deliveryLocation && typeof order.deliveryLocation === 'object') record.deliveryLocation = order.deliveryLocation;
+      if (order.deliveryDistanceKm !== undefined && order.deliveryDistanceKm !== null) {
+        const distance = Number(order.deliveryDistanceKm);
+        if (!Number.isFinite(distance) || distance < 0) throw new Error('მიწოდების მანძილი არასწორია.');
+        record.deliveryDistanceKm = distance;
+      }
+      if (order.commission !== undefined) {
+        const commission = Number(order.commission);
+        const rate = Number(order.commissionRate);
+        if (!Number.isFinite(commission) || commission < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+          throw new Error('შეკვეთის საკომისიოს მონაცემები არასწორია.');
+        }
+        record.commission = commission;
+        record.commissionRate = rate;
+      }
       return db.runTransaction(async transaction => {
         const snapshot = await transaction.get(ref);
         if (snapshot.exists) {
@@ -471,7 +519,7 @@
         }
         if (existingSnapshot.exists) return { ...existingSnapshot.data(), id: transactionRef.id };
         const rate = settingsSnapshot.exists ? Number(settingsSnapshot.data().commissionRate) : 12;
-        const total = Number(orderSnapshot.data().total);
+        const total = Number(orderSnapshot.data().itemSubtotal ?? orderSnapshot.data().total);
         if (!Number.isFinite(rate) || rate < 0 || rate > 100 || !Number.isFinite(total) || total <= 0) {
           throw new Error('შენახული საკომისიო ან შეკვეთის თანხა არასწორია.');
         }
@@ -780,6 +828,22 @@
         throw new Error('შენახული საკომისიოს მნიშვნელობა არასწორია.');
       }
       return rate;
+    },
+    async getDeliverySettings() {
+      const snapshot = await settings.get();
+      const saved = snapshot.exists ? snapshot.data().deliverySettings : null;
+      const defaults = { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 };
+      if (!saved) return defaults;
+      const result = {};
+      for (const key of Object.keys(defaults)) {
+        const value = Number(saved[key]);
+        const valid = key === 'sellerFeeCap'
+          ? Number.isFinite(value) && value >= 5 && value <= 15
+          : Number.isFinite(value) && value >= 0 && value <= 100;
+        if (!valid) throw new Error('შენახული მიწოდების პარამეტრები არასწორია.');
+        result[key] = value;
+      }
+      return result;
     },
     async createProduct(product, file) {
       const ref = products.doc();

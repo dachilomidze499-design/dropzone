@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/payment/success", "destination": "/payment-success.html" },
+    { "source": "/payment/fail", "destination": "/payment-fail.html" }
+  ]
+}
