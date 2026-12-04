@@ -17,10 +17,10 @@ const DEFAULT_STATUS_PRICES = { vip: 3, vipplus: 7, premium: 15 };
 const DEFAULT_PLAN_PRICES = { five: 5, unlimited: 30, business: 100 };
 const DEFAULT_BOOST_DURATIONS = { vip: 3, vipplus: 7, premium: 14 };
 const DEFAULT_STATUS_DURATIONS = { vip: 30, vipplus: 30, premium: 30 };
-const FINAL_STATUSES = new Set(['SUCCEEDED', 'FAILED', 'REFUNDED']);
+const FINAL_STATUSES = new Set(['SUCCEEDED', 'FAILED', 'REFUNDED', 'SIMULATED']);
 const STATUS_TRANSITIONS = {
   PENDING: new Set(['PROCESSING', 'FAILED']),
-  PROCESSING: new Set(['SUCCEEDED', 'FAILED', 'REFUNDED']),
+  PROCESSING: new Set(['SUCCEEDED', 'FAILED', 'REFUNDED', 'SIMULATED']),
   SUCCEEDED: new Set(['REFUNDED']),
   FAILED: new Set(),
   REFUNDED: new Set()
@@ -138,6 +138,20 @@ function requiredEnv(name) {
   return value;
 }
 
+function paymentCredentialState(provider) {
+  const names = provider === 'tbc'
+    ? ['TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY']
+    : ['BOG_CLIENT_ID', 'BOG_CLIENT_SECRET'];
+  const configured = names.map(name => Boolean(process.env[name]?.trim()));
+  return configured.every(Boolean) ? 'configured' : configured.some(Boolean) ? 'partial' : 'missing';
+}
+
+function sandboxFallbackEnabled() {
+  const production = process.env.NODE_ENV === 'production'
+    && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
+  return !production && process.env.PAYMENT_SANDBOX_MODE !== 'false';
+}
+
 function getServices() {
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
@@ -152,17 +166,37 @@ function getServices() {
   return { app, db: getFirestore(app) };
 }
 
-async function verifyUser(req) {
-  const authorization = String(req.headers.authorization || '');
+function guestPaymentIdentity(body, guestOrderId) {
+  const idempotencyKey = String(body?.idempotencyKey || guestOrderId || '');
+  if (!/^[a-f0-9]{32}$/i.test(idempotencyKey)) {
+    throw new PaymentError(400, 'invalid_guest_checkout', 'Guest checkout token is invalid.');
+  }
+  if (body && (body.guestCheckout !== true || body.type !== 'PRODUCT_PURCHASE')) {
+    throw new PaymentError(400, 'invalid_guest_checkout', 'Guest checkout is only available for product purchases.');
+  }
+  const email = String(body?.buyer?.email || '').trim().toLowerCase();
+  if (body && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    throw new PaymentError(400, 'guest_email_required', 'A valid email is required for guest checkout.');
+  }
+  return { uid: `guest_${idempotencyKey}`, email, isGuest: true, isAnonymous: true };
+}
+
+async function verifyUser(req, { body, guestOrderId } = {}) {
+  const authorization = String(req.headers?.authorization || '');
+  if (!authorization && body?.guestCheckout === true) return guestPaymentIdentity(body);
+  if (!authorization && guestOrderId) return guestPaymentIdentity(null, guestOrderId);
   const match = authorization.match(/^Bearer ([\w.-]+)$/);
   if (!match) throw new PaymentError(401, 'authentication_required', 'Sign in to continue.');
   const { app } = getServices();
   try {
     const decoded = await require('firebase-admin/auth').getAuth(app).verifyIdToken(match[1], true);
-    if (!decoded.email_verified) throw new Error('Email must be verified.');
-    return decoded;
+    if (!decoded.uid) throw new Error('A Firebase user is required.');
+    return {
+      ...decoded,
+      isAnonymous: decoded.firebase?.sign_in_provider === 'anonymous'
+    };
   } catch {
-    throw new PaymentError(401, 'invalid_authentication', 'A verified account is required.');
+    throw new PaymentError(401, 'invalid_authentication', 'A valid Firebase account is required.');
   }
 }
 
@@ -343,16 +377,70 @@ async function bankCreate(provider, payment, req) {
   return { providerPaymentId: String(providerPaymentId), redirectUrl };
 }
 
+async function recordSandboxOrder(db, paymentRef, payment) {
+  const orderRef = db.collection('orders').doc(payment.id);
+  const buyerRef = db.collection('users').doc(payment.userUid);
+  await db.runTransaction(async transaction => {
+    const [paymentSnapshot, orderSnapshot, buyerSnapshot] = await Promise.all([
+      transaction.get(paymentRef),
+      transaction.get(orderRef),
+      transaction.get(buyerRef)
+    ]);
+    if (!paymentSnapshot.exists) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
+    if (paymentSnapshot.data().status === 'SIMULATED' && orderSnapshot.exists) return;
+    transitionStatus(paymentSnapshot.data().status, 'SIMULATED');
+    const timestamp = FieldValue.serverTimestamp();
+    transaction.update(paymentRef, {
+      status: 'SIMULATED',
+      sandbox: true,
+      bankStatus: 'SIMULATED',
+      completedAt: timestamp,
+      updatedAt: timestamp
+    });
+    transaction.set(orderRef, {
+      buyerUid: payment.userUid,
+      buyerName: payment.buyerName,
+      buyerEmail: payment.buyerEmail,
+      buyerPhone: payment.buyerPhone,
+      deliveryAddress: [payment.deliveryLocation.city, payment.deliveryLocation.district, payment.deliveryLocation.address]
+        .filter(Boolean).join(', '),
+      items: payment.items.map(item => ({
+        productId: item.productId,
+        name: item.name,
+        price: centsToGel(item.priceCents)
+      })),
+      itemSubtotal: centsToGel(payment.itemPriceCents),
+      deliveryFee: centsToGel(payment.deliveryFeeCents),
+      total: centsToGel(payment.totalChargedCents),
+      commission: centsToGel(payment.platformCommissionCents),
+      commissionRate: payment.commissionRate,
+      sellerNetAmount: centsToGel(payment.sellerNetCents),
+      sellerId: payment.sellerId,
+      sellerUid: payment.sellerUid,
+      deliveryMethod: payment.deliveryMethod,
+      deliveryLocation: payment.deliveryLocation,
+      deliveryDistanceKm: payment.deliveryDistanceKm,
+      paymentProvider: payment.provider,
+      paymentStatus: 'SIMULATED',
+      sandbox: true,
+      status: 'pending',
+      createdAt: timestamp,
+      updatedAt: timestamp
+    });
+    if (buyerSnapshot.exists) transaction.update(buyerRef, { cart: [], updatedAt: timestamp });
+  });
+}
+
 async function createPayment(provider, req, body) {
   if (!['tbc', 'bog'].includes(provider)) throw new PaymentError(404, 'unknown_provider', 'Payment provider not found.');
-  const user = await verifyUser(req);
-  const db = getServices().db;
   const intent = String(body.intent || 'create');
   if (!['quote', 'create'].includes(intent)) throw new PaymentError(400, 'invalid_payment_intent', 'Payment intent is invalid.');
   const idempotencyKey = String(body.idempotencyKey || '');
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)) {
     throw new PaymentError(400, 'invalid_idempotency_key', 'An idempotency key is required.');
   }
+  const user = await verifyUser(req, { body });
+  const db = getServices().db;
   const requestHash = paymentRequestHash(body);
   const id = idempotencyKey;
   const paymentRef = db.collection('payments').doc(id);
@@ -362,6 +450,9 @@ async function createPayment(provider, req, body) {
       const payment = existing.data();
       if (payment.userUid !== user.uid || payment.provider !== provider || payment.requestHash !== requestHash) {
         throw new PaymentError(409, 'idempotency_conflict', 'This payment request has already been used.');
+      }
+      if (payment.status === 'SIMULATED') {
+        return { orderId: id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
       }
       if (payment.redirectUrl) {
         return { orderId: id, redirectUrl: payment.redirectUrl, status: payment.status, breakdown: publicBreakdown(payment) };
@@ -531,6 +622,33 @@ async function createPayment(provider, req, body) {
   }
   await paymentRef.create(payment);
   await paymentRef.update({ status: 'PROCESSING', updatedAt: FieldValue.serverTimestamp() });
+  const credentialState = paymentCredentialState(provider);
+  if (credentialState !== 'configured') {
+    let error;
+    if (credentialState === 'partial') {
+      error = new PaymentError(503, 'payment_provider_not_configured', 'Payment provider credentials are incomplete.');
+    } else if (type === 'PRODUCT_PURCHASE' && sandboxFallbackEnabled()) {
+      try {
+        await recordSandboxOrder(db, paymentRef, payment);
+      } catch (sandboxError) {
+        await paymentRef.update({
+          status: 'FAILED',
+          failureCode: sandboxError.code || 'sandbox_order_failed',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        throw sandboxError;
+      }
+      return { orderId: id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
+    } else {
+      error = new PaymentError(503, 'payment_provider_not_configured', 'Payment provider credentials are not configured.');
+    }
+    await paymentRef.update({
+      status: 'FAILED',
+      failureCode: error.code,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    throw error;
+  }
   try {
     const providerSession = await bankCreate(provider, payment, req);
     await paymentRef.update({
@@ -604,12 +722,20 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
     let productSnapshots = [];
     let balanceRef;
     let balanceSnapshot;
+    let buyerRef;
+    let buyerSnapshot;
     let userRef;
     let userSnapshot;
     if (nextStatus === 'SUCCEEDED' && payment.type === 'PRODUCT_PURCHASE') {
       orderRef = db.collection('orders').doc(payment.id);
       const productRefs = payment.items.map(item => db.collection('products').doc(item.productId));
-      productSnapshots = await Promise.all(productRefs.map(ref => transaction.get(ref)));
+      buyerRef = db.collection('users').doc(payment.userUid);
+      const [products, buyer] = await Promise.all([
+        Promise.all(productRefs.map(ref => transaction.get(ref))),
+        transaction.get(buyerRef)
+      ]);
+      productSnapshots = products;
+      buyerSnapshot = buyer;
       balanceRef = db.collection('sellerBalances').doc(payment.sellerUid);
       balanceSnapshot = await transaction.get(balanceRef);
       if (productSnapshots.some(product => !product.exists || product.data().itemStatus === 'Sold')) {
@@ -684,6 +810,7 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
           updatedAt: FieldValue.serverTimestamp()
         });
         productSnapshots.forEach(product => transaction.update(product.ref, { itemStatus: 'Sold', soldAt: FieldValue.serverTimestamp() }));
+        if (buyerSnapshot.exists) transaction.update(buyerRef, { cart: [], updatedAt: FieldValue.serverTimestamp() });
         const currentBalance = balanceSnapshot.exists ? balanceSnapshot.data() : {};
         transaction.set(balanceRef, {
           pendingBalance: centsToGel(toCents(currentBalance.pendingBalance || 0) + payment.sellerNetCents),
@@ -803,10 +930,10 @@ async function callback(provider, req) {
 }
 
 async function paymentStatus(req, orderId) {
-  const user = await verifyUser(req);
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(String(orderId || ''))) {
     throw new PaymentError(400, 'invalid_order_id', 'Order identifier is invalid.');
   }
+  const user = await verifyUser(req, { guestOrderId: orderId });
   const db = getServices().db;
   const paymentRef = db.collection('payments').doc(String(orderId));
   let snapshot = await paymentRef.get();
@@ -853,10 +980,13 @@ module.exports = {
   centsToGel,
   createPayment,
   createPaymentQuoteToken,
+  guestPaymentIdentity,
   normalizeBankStatus,
+  paymentCredentialState,
   paymentRequestHash,
   paymentStatus,
   rawRequestBody,
+  sandboxFallbackEnabled,
   sendError,
   sendJson,
   toCents,

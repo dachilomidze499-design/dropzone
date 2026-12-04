@@ -4,8 +4,11 @@ const {
   calculateCommission,
   calculateDeliveryFee,
   createPaymentQuoteToken,
+  guestPaymentIdentity,
   normalizeBankStatus,
+  paymentCredentialState,
   paymentRequestHash,
+  sandboxFallbackEnabled,
   toCents,
   transitionStatus,
   verifyPaymentQuoteToken
@@ -42,9 +45,65 @@ test('delivery fees use server rates and enforce the seller delivery cap', () =>
 
 test('payment state machine rejects processing regressions and finalized retries', () => {
   assert.equal(transitionStatus('PENDING', 'PROCESSING'), true);
+  assert.equal(transitionStatus('PROCESSING', 'SIMULATED'), true);
   assert.equal(transitionStatus('SUCCEEDED', 'SUCCEEDED'), false);
   assert.throws(() => transitionStatus('SUCCEEDED', 'PROCESSING'), { code: 'invalid_payment_transition' });
   assert.throws(() => transitionStatus('FAILED', 'SUCCEEDED'), { code: 'invalid_payment_transition' });
+  assert.throws(() => transitionStatus('SIMULATED', 'SUCCEEDED'), { code: 'invalid_payment_transition' });
+});
+
+test('guest checkout identity is limited to order-specific, high-entropy product requests', () => {
+  const idempotencyKey = 'a4'.repeat(16);
+  const identity = guestPaymentIdentity({
+    guestCheckout: true,
+    type: 'PRODUCT_PURCHASE',
+    idempotencyKey,
+    buyer: { email: 'Buyer@Example.ge' }
+  });
+  assert.deepEqual(identity, {
+    uid: `guest_${idempotencyKey}`,
+    email: 'buyer@example.ge',
+    isGuest: true,
+    isAnonymous: true
+  });
+  assert.throws(() => guestPaymentIdentity({
+    guestCheckout: true,
+    type: 'BALANCE_TOPUP',
+    idempotencyKey,
+    buyer: { email: 'buyer@example.ge' }
+  }), { code: 'invalid_guest_checkout' });
+  assert.throws(() => guestPaymentIdentity({
+    guestCheckout: true,
+    type: 'PRODUCT_PURCHASE',
+    idempotencyKey: 'short',
+    buyer: { email: 'buyer@example.ge' }
+  }), { code: 'invalid_guest_checkout' });
+});
+
+test('sandbox fallback is unavailable in production and distinguishes missing from partial bank credentials', () => {
+  const original = Object.fromEntries([
+    'NODE_ENV', 'VERCEL_ENV', 'PAYMENT_SANDBOX_MODE',
+    'TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY'
+  ].map(key => [key, process.env[key]]));
+  try {
+    delete process.env.NODE_ENV;
+    delete process.env.VERCEL_ENV;
+    delete process.env.PAYMENT_SANDBOX_MODE;
+    delete process.env.TBC_CLIENT_ID;
+    delete process.env.TBC_CLIENT_SECRET;
+    delete process.env.TBC_API_KEY;
+    assert.equal(sandboxFallbackEnabled(), true);
+    assert.equal(paymentCredentialState('tbc'), 'missing');
+    process.env.TBC_CLIENT_ID = 'configured';
+    assert.equal(paymentCredentialState('tbc'), 'partial');
+    process.env.NODE_ENV = 'production';
+    assert.equal(sandboxFallbackEnabled(), false);
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('bank statuses map only final provider confirmation to success', () => {

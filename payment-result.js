@@ -3,22 +3,23 @@
   const breakdownElement = document.querySelector('[data-breakdown]');
   const helpElement = document.querySelector('[data-help]');
   const successElement = document.querySelector('[data-success]');
+  const successMessageElement = document.querySelector('[data-success-message]');
   const orderReferenceElement = document.querySelector('[data-order-reference]');
   const orderIdElement = document.querySelector('[data-order-id]');
   const orderId = new URLSearchParams(location.search).get('orderId');
   const successReturn = location.pathname.endsWith('/success');
   const messages = {
     SUCCEEDED: 'გადახდა ბანკის სერვერზე დადასტურდა.',
+    SIMULATED: 'სატესტო გადახდა სერვერზე დასრულდა; რეალური თანხა არ ჩამოჭრილა.',
     FAILED: 'ბანკმა გადახდა უარყო ან მისი ვადა ამოიწურა.',
     REFUNDED: 'გადახდა დაბრუნებულია.',
     PROCESSING: 'გადახდა ჯერ მუშავდება. ეს გვერდი სტატუსს პერიოდულად გადაამოწმებს.'
   };
   const errorMessages = {
-    authentication_required: 'გადახდის სტატუსის სანახავად ანგარიშში შედი.',
     invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
     invalid_order_id: 'შეკვეთის კოდი არასწორია.',
     payment_not_found: 'ამ ანგარიშზე შესაბამისი გადახდა ვერ მოიძებნა.',
-    firebase_unavailable: 'Firebase ავტორიზაცია ვერ ჩაიტვირთა. სცადე მოგვიანებით.'
+    guest_email_required: 'სტუმრის გადახდისთვის შეიყვანე სწორი ელფოსტა.'
   };
   const money = value => `${Number(value).toFixed(2)} ₾`;
 
@@ -46,20 +47,15 @@
 
   function getUser() {
     if (!window.firebase?.auth || !window.firebase.apps?.length || window.DropZoneFirebaseStatus?.ready === false) {
-      return Promise.reject(Object.assign(new Error('Firebase ავტორიზაცია მიუწვდომელია.'), {
-        code: 'firebase_unavailable'
-      }));
+      return Promise.resolve(null);
     }
     let auth;
     try {
       auth = window.firebase.auth();
-    } catch (error) {
-      return Promise.reject(Object.assign(new Error('Firebase ავტორიზაცია მიუწვდომელია.'), {
-        code: 'firebase_unavailable',
-        cause: error
-      }));
+    } catch {
+      return Promise.resolve(null);
     }
-    return new Promise((resolve, reject) => {
+    return new Promise(resolve => {
       let unsubscribe = () => {};
       let settled = false;
       const finish = (callback, value) => {
@@ -70,7 +66,7 @@
       };
       unsubscribe = auth.onAuthStateChanged(
         user => finish(resolve, user),
-        error => finish(reject, error)
+        () => finish(resolve, null)
       );
       if (settled) unsubscribe();
     });
@@ -79,12 +75,11 @@
   async function refreshStatus() {
     if (!orderId) throw Object.assign(new Error('შეკვეთის კოდი ვერ მოიძებნა.'), { code: 'invalid_order_id' });
     const user = await getUser();
-    if (!user) throw Object.assign(new Error('გადახდის სტატუსის სანახავად იმ ანგარიშში შედი, რომლითაც შეკვეთა გააფორმე.'), {
-      code: 'authentication_required'
-    });
     for (let attempt = 0; attempt < 20; attempt += 1) {
+      const headers = {};
+      if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
       const response = await fetch(`/api/payments/status?orderId=${encodeURIComponent(orderId)}`, {
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        headers,
         cache: 'no-store'
       });
       let result;
@@ -103,11 +98,23 @@
       statusElement.textContent = messages[status] || messages.PROCESSING;
       showBreakdown(result);
       if (orderIdElement) orderIdElement.textContent = result.orderId || orderId;
-      if (status === 'SUCCEEDED') {
+      if (status === 'SUCCEEDED' || status === 'SIMULATED') {
         if (successElement) successElement.hidden = false;
+        if (successMessageElement) {
+          successMessageElement.textContent = status === 'SIMULATED'
+            ? 'სატესტო რეჟიმი — რეალური თანხა არ ჩამოჭრილა.'
+            : 'ბანკის გადახდა სერვერზე დადასტურდა.';
+        }
         statusElement.hidden = true;
         if (orderReferenceElement) orderReferenceElement.hidden = false;
-        helpElement.textContent = 'შეკვეთა დადასტურებულია. შეკვეთის დეტალები შენს ანგარიშში შეგიძლია ნახო.';
+        helpElement.textContent = status === 'SIMULATED'
+          ? 'სატესტო შეკვეთა Admin Panel-ში გამოჩნდება; ნივთი არ მოინიშნა გაყიდულად და გამყიდველის ბალანსი არ შეცვლილა.'
+          : 'შეკვეთა დადასტურებულია. შეკვეთის დეტალები შენს ანგარიშში შეგიძლია ნახო.';
+        try {
+          window.localStorage?.setItem('dz-cart', '[]');
+        } catch (error) {
+          console.warn('Unable to clear the local cart after verified payment.', error);
+        }
         return;
       }
       if (status !== 'PROCESSING') {
@@ -120,11 +127,7 @@
   }
 
   refreshStatus().catch(error => {
-    if (error?.code === 'authentication_required' || error?.code === 'firebase_unavailable') {
-      console.warn('Payment status needs Firebase authentication.', error);
-    } else {
-      console.error('Unable to verify payment result.', error);
-    }
+    console.error('Unable to verify payment result.', error);
     statusElement.textContent = successReturn
       ? 'გადახდა ჯერ ვერ დადასტურდა.'
       : 'შედეგი ჯერ ვერ დადასტურდა.';

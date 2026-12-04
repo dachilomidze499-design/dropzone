@@ -6,7 +6,6 @@
   let polling = false;
   let sessionExpired = false;
   let localMode = false;
-  let localProductIds = new Set();
 
   function localError(code, message, status = 400) {
     const error = new Error(message);
@@ -213,10 +212,7 @@
   }
 
   async function call(action, payload = {}) {
-    const localProductMutation = !localMode
-      && ['update-product', 'delete-product'].includes(action)
-      && localProductIds.has(String(payload.id || ''));
-    const result = localMode || localProductMutation
+    const result = localMode
       ? localMutation(action, payload)
       : (await request('POST', { action, ...payload })).result;
     if (action !== 'snapshot') refreshSoon();
@@ -228,25 +224,7 @@
     polling = true;
     try {
       const snapshot = await call('snapshot');
-      if (localMode) {
-        localProductIds.clear();
-        latestSnapshot = snapshot;
-      } else {
-        const storedProducts = readLocal('dz-user-products', null);
-        const localProducts = storedProducts === null ? readLocal('dz_listings', []) : storedProducts;
-        if (!Array.isArray(localProducts)) {
-          throw localError('invalid_local_data', 'ლოკალური პროდუქტების სია არასწორია.', 500);
-        }
-        const remoteProducts = Array.isArray(snapshot.products) ? snapshot.products : [];
-        const remoteIds = new Set(remoteProducts.map(product => String(product.id)));
-        const localOnlyProducts = localProducts.filter(product => product?.id !== undefined
-          && !remoteIds.has(String(product.id)));
-        localProductIds = new Set(localOnlyProducts.map(product => String(product.id)));
-        latestSnapshot = {
-          ...snapshot,
-          products: [...remoteProducts, ...localOnlyProducts]
-        };
-      }
+      latestSnapshot = snapshot;
       sessionExpired = false;
       listeners.forEach(listener => {
         try {

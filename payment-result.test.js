@@ -12,16 +12,22 @@ function renderResult(status, firebaseAvailable = true) {
     '[data-breakdown]': { innerHTML: '', hidden: true },
     '[data-help]': { textContent: '' },
     '[data-success]': { hidden: true },
+    '[data-success-message]': { textContent: '' },
     '[data-order-reference]': { hidden: true },
     '[data-order-id]': { textContent: '' }
   };
   const requests = [];
+  const cartStorage = new Map([['dz-cart', '[{"id":"product-1"}]']]);
   vm.runInNewContext(script, {
     document: { querySelector: selector => elements[selector] || null },
     location: { search: '?orderId=order_key_1234567890', pathname: '/payment/success' },
     URLSearchParams,
     window: {
       DropZoneFirebaseStatus: { ready: firebaseAvailable },
+      localStorage: {
+        getItem: key => cartStorage.get(key) || null,
+        setItem: (key, value) => cartStorage.set(key, String(value))
+      },
       firebase: firebaseAvailable ? {
         apps: [{}],
         auth: () => ({
@@ -53,7 +59,7 @@ function renderResult(status, firebaseAvailable = true) {
     },
     console: { error() {}, warn() {} }
   });
-  return { elements, requests };
+  return { elements, requests, cartStorage };
 }
 
 test('payment result confirms success only from the verified status response', async () => {
@@ -85,9 +91,17 @@ test('failed payment does not show the success confirmation', async () => {
   assert.equal(elements['[data-status]'].hidden, false);
 });
 
-test('missing Firebase configuration shows a localized status error', async () => {
-  const { elements } = renderResult('SUCCEEDED', false);
+test('guest payment result verifies status without Firebase and clears the local cart', async () => {
+  const { elements, requests, cartStorage } = renderResult('SUCCEEDED', false);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(elements['[data-success]'].hidden, true);
-  assert.match(elements['[data-help]'].textContent, /Firebase ავტორიზაცია ვერ ჩაიტვირთა/);
+  assert.equal(elements['[data-success]'].hidden, false);
+  assert.equal(requests[0].options.headers.Authorization, undefined);
+  assert.equal(cartStorage.get('dz-cart'), '[]');
+});
+
+test('sandbox completion uses the success screen but explains that no money was charged', async () => {
+  const { elements } = renderResult('SIMULATED');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(elements['[data-success]'].hidden, false);
+  assert.match(elements['[data-success-message]'].textContent, /რეალური თანხა არ ჩამოჭრილა/);
 });

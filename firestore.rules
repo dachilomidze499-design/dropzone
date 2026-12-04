@@ -90,11 +90,10 @@ service cloud.firestore {
 
     match /products/{productId} {
       allow read: if isAdmin() || resource.data.approvalStatus == 'Approved';
-      allow create: if request.resource.data.approvalStatus == 'Pending'
+      allow create: if isActiveUser()
+        && request.resource.data.sellerUid == request.auth.uid
+        && request.resource.data.approvalStatus == 'Pending'
         && !request.resource.data.keys().hasAny(['sellerIban'])
-        && (!request.resource.data.keys().hasAny(['sellerUid'])
-          || request.resource.data.sellerUid == ''
-          || (request.auth != null && request.resource.data.sellerUid == request.auth.uid))
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.price is number

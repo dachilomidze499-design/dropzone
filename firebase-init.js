@@ -399,6 +399,12 @@
         ...(profileLoadFailed ? { profileLoadFailed: true } : {})
       };
     },
+    async signInAnonymously() {
+      if (!firebase.auth) throw new Error('Firebase Authentication არ არის ჩართული.');
+      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      const credential = await firebase.auth().signInAnonymously();
+      return credential.user;
+    },
     async signOutUser() {
       if (!firebase.auth) return;
       await firebase.auth().signOut();
@@ -854,9 +860,14 @@
       return result;
     },
     async createProduct(product, file) {
+      const user = firebase.auth?.().currentUser;
+      if (!user) throw new Error('ნამუშევრის გამოსაქვეყნებლად Firebase ანგარიშში შესვლაა საჭირო.');
+      if (product.sellerUid && product.sellerUid !== user.uid) {
+        throw new Error('ნამუშევრის მფლობელი მიმდინარე ანგარიშს არ ემთხვევა.');
+      }
       const ref = products.doc();
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const fileRef = bucket.ref(`products/${ref.id}/${Date.now()}-${safeName}`);
+      const fileRef = bucket.ref(`products/${user.uid}/${ref.id}/${Date.now()}-${safeName}`);
       await fileRef.put(file, { contentType: file.type });
       try {
         const mediaUrl = await fileRef.getDownloadURL();
@@ -864,6 +875,7 @@
         const record = {
           ...publicProduct,
           id: ref.id,
+          sellerUid: user.uid,
           image: mediaUrl,
           mediaUrl,
           storagePath: fileRef.fullPath,

@@ -145,11 +145,11 @@ test('admin falls back to local mode when a static host does not provide the API
   assert.equal(session.mode, 'local');
 });
 
-test('admin includes and moderates local storefront products alongside cloud products', async () => {
+test('remote admin shows and moderates only products from the shared backend', async () => {
   const actions = [];
-  const response = body => ({
-    ok: true,
-    status: 200,
+  const response = (body, status = 200) => ({
+    ok: status >= 200 && status < 300,
+    status,
     headers: { get: () => 'application/json' },
     json: async () => body
   });
@@ -169,12 +169,10 @@ test('admin includes and moderates local storefront products alongside cloud pro
     }
     const body = JSON.parse(options.body);
     actions.push(body.action);
-    return response({
-      ok: true,
-      result: body.action === 'snapshot'
-        ? { products: [{ id: 'cloud-product', approvalStatus: 'Pending' }] }
-        : { updated: true }
-    });
+    if (body.action === 'snapshot') {
+      return response({ ok: true, result: { products: [{ id: 'cloud-product', approvalStatus: 'Pending' }] } });
+    }
+    return response({ ok: false, error: 'product_not_found' }, 404);
   });
 
   await api.getSession();
@@ -182,11 +180,11 @@ test('admin includes and moderates local storefront products alongside cloud pro
   api.subscribeAdminProducts(items => { products = items; });
   await new Promise(resolve => setImmediate(resolve));
 
-  const productIds = products.map(product => product.id).sort();
-  assert.equal(productIds.length, 2);
-  assert.equal(productIds[0], 'browser-product');
-  assert.equal(productIds[1], 'cloud-product');
-  await api.updateProduct('browser-product', { approvalStatus: 'Approved' });
-  assert.equal(read('dz-user-products')[0].approvalStatus, 'Approved');
-  assert.equal(actions.includes('update-product'), false);
+  assert.deepEqual(products.map(product => product.id), ['cloud-product']);
+  await assert.rejects(
+    api.updateProduct('browser-product', { approvalStatus: 'Approved' }),
+    { code: 'product_not_found' }
+  );
+  assert.equal(read('dz-user-products')[0].approvalStatus, 'Pending');
+  assert.equal(actions.includes('update-product'), true);
 });

@@ -511,32 +511,20 @@ const productDescriptions = {
 };
 function productDescription(product) { return product.description || ''; }
 function safeLink(value) { try { const url = new URL(value); return url.protocol === 'https:' ? url.href : ''; } catch { return ''; } }
-let previewObjectUrl = null;
-async function compressPhoto(file) {
-  if (!(file instanceof File) || !file.type.startsWith('image/')) throw new Error('ატვირთე გამოსახულების ფაილი.');
-  if (file.size > 12 * 1024 * 1024) throw new Error('ფოტოს ზომა 12 მბ-ს არ უნდა აღემატებოდეს.');
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1100 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('ფოტოს დამუშავება ვერ მოხერხდა.');
-  context.fillStyle = '#0F1115';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => {
-      if (!blob) { reject(new Error('ფოტოს დამუშავება ვერ მოხერხდა.')); return; }
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('ფოტოს დამუშავება ვერ მოხერხდა.'));
-      reader.readAsDataURL(blob);
-    }, 'image/jpeg', 0.72);
-  });
+function listingSaveErrorMessage(error) {
+  const code = String(error?.code || '').toLowerCase();
+  if (/permission-denied|unauthorized|unauthenticated/.test(code)) {
+    return 'Firebase-ზე ატვირთვის უფლება არ გაქვს. შედი საკუთარ ანგარიშში და სცადე თავიდან.';
+  }
+  if (/quota-exceeded/.test(code)) {
+    return 'ფაილის ატვირთვა ვერ მოხერხდა: Firebase Storage-ის სივრცე ამოიწურა.';
+  }
+  if (/network|unavailable|retry-limit/.test(code) || error instanceof TypeError) {
+    return 'ქსელთან კავშირი შეფერხდა. შეამოწმე ინტერნეტი და სცადე თავიდან.';
+  }
+  return 'ნამუშევარი ვერ შეინახა საერთო ბაზაში. სცადე თავიდან ან დაუკავშირდი მხარდაჭერას.';
 }
-
+let previewObjectUrl = null;
 addTranslation('მიწერე ავტორს', 'Message the seller', 'Написать автору');
 addTranslation('შეტყობინება', 'Message', 'Сообщение');
 addTranslation('შეტყობინების გაგზავნა', 'Send message', 'Отправить сообщение');
@@ -633,6 +621,8 @@ let checkoutBuyer = null;
 let activePromo = null;
 let pendingPaymentAuth = null;
 let firebaseAuthRevision = 0;
+let paymentModalAuthUnsubscribe = null;
+let anonymousPaymentAuthPromise = null;
 function validGeorgianIban(value) {
   return /^GE\d{2}[A-Z]{2}\d{15,16}$/.test(String(value || '').replace(/\s/g, '').toUpperCase());
 }
@@ -653,20 +643,92 @@ async function openPaymentRequest(type, amount, details = {}, orderId = `DZ-${ty
   const rows = type === 'order'
     ? `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong>${money(itemSubtotal)}</strong></p><p><span>მიწოდების საფასური</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(details.deliveryFee)}</strong></p><p><span>საბოლოო ჯამი</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(itemSubtotal + Number(details.deliveryFee))}</strong></p></div>`
     : `<p class="modal-lead">${escapeHTML(summary)} · <strong>${money(amount)}</strong></p>`;
-  const signInPrompt = `<div class="payment-signin-prompt" data-payment-signin-prompt><p>გადახდის გასაგრძელებლად შედი Firebase ანგარიშში.</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
-  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, `payment-method-modal${type === 'order' ? ' payment-confirmation-modal' : ''}`);
-  syncPaymentAuthState(firebaseApi?.getCurrentUser());
+  const signInText = type === 'order'
+    ? 'შეგიძლია სტუმრად გააგრძელო ან ანგარიშში შეხვიდე.'
+    : 'ამ გადახდისთვის ანგარიშში შესვლაა საჭირო.';
+  const signInPrompt = `<div class="payment-signin-prompt" data-payment-signin-prompt><p>${signInText}</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
+  const authStatus = `<p class="payment-auth-status" data-payment-auth-status role="status" aria-live="polite"><span>Firebase ანგარიში</span><strong data-payment-auth-email>სტატუსი მოწმდება…</strong></p>`;
+  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}${authStatus}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, `payment-method-modal${type === 'order' ? ' payment-confirmation-modal' : ''}`);
+  if (type === 'order') {
+    const payment = activePayment;
+    ensurePaymentUser(payment).then(() => {
+      if (activePayment === payment) syncPaymentAuthState();
+    }).catch(error => {
+      console.error('Unable to initialize anonymous checkout authentication.', error);
+      if (activePayment === payment) {
+        const message = modalRoot.querySelector('[data-payment-message]');
+        if (message) message.textContent = 'სტუმრის ავტორიზაცია ვერ მოხერხდა. სცადე თავიდან ან შედი ანგარიშში.';
+      }
+    });
+  }
 }
-function syncPaymentAuthState(user = firebaseApi?.getCurrentUser()) {
+function stopPaymentModalAuthObserver() {
+  if (!paymentModalAuthUnsubscribe) return;
+  paymentModalAuthUnsubscribe();
+  paymentModalAuthUnsubscribe = null;
+}
+function syncPaymentAuthState() {
   const paymentModal = modalRoot.querySelector('.payment-method-modal');
   if (!paymentModal) return;
+  const user = firebaseApi?.getCurrentUser() || null;
   const signedIn = Boolean(user && typeof user.getIdToken === 'function');
   const prompt = paymentModal.querySelector('[data-payment-signin-prompt]');
-  if (prompt) prompt.hidden = signedIn;
-  const providerButtons = [...paymentModal.querySelectorAll('[data-payment-provider]')];
-  if (!providerButtons.some(button => button.getAttribute('aria-busy') === 'true')) {
-    providerButtons.forEach(button => { button.disabled = false; });
+  if (prompt) prompt.hidden = Boolean(signedIn && !user.isAnonymous);
+  const email = paymentModal.querySelector('[data-payment-auth-email]');
+  if (email) {
+    email.textContent = signedIn
+      ? user.email || (user.isAnonymous ? 'სტუმარი • Firebase' : 'ავტორიზებულია')
+      : activePayment?.type === 'order' ? 'სტუმრად გაგრძელდება' : 'არ არის შესული';
   }
+  const providerButtons = [...paymentModal.querySelectorAll('[data-payment-provider]')];
+  const busy = providerButtons.some(button => button.getAttribute('aria-busy') === 'true');
+  providerButtons.forEach(button => { button.disabled = busy; });
+}
+function observePaymentModalAuth() {
+  stopPaymentModalAuthObserver();
+  syncPaymentAuthState();
+  if (!firebaseApi || !modalRoot.querySelector('.payment-method-modal')) return;
+  try {
+    paymentModalAuthUnsubscribe = firebaseApi.onUserAuthStateChanged(() => syncPaymentAuthState(), error => {
+      console.error('Payment modal Firebase authentication listener failed.', error);
+    });
+  } catch (error) {
+    console.error('Unable to observe Firebase authentication in the payment modal.', error);
+  }
+}
+function anonymousAuthUnavailable(error) {
+  return ['auth/operation-not-allowed', 'auth/admin-restricted-operation', 'auth/unsupported-persistence-type']
+    .includes(String(error?.code || ''));
+}
+async function ensurePaymentUser(payment) {
+  const user = firebaseApi?.getCurrentUser() || null;
+  if (user || payment?.type !== 'order' || typeof firebaseApi?.signInAnonymously !== 'function') return user;
+  if (!anonymousPaymentAuthPromise) {
+    anonymousPaymentAuthPromise = firebaseApi.signInAnonymously().catch(error => {
+      if (anonymousAuthUnavailable(error)) {
+        console.info('Firebase anonymous authentication is unavailable; using server guest checkout.', {
+          code: error.code
+        });
+        return null;
+      }
+      throw error;
+    }).finally(() => {
+      anonymousPaymentAuthPromise = null;
+    });
+  }
+  return anonymousPaymentAuthPromise;
+}
+async function paymentAuthContext(payment) {
+  const user = await ensurePaymentUser(payment);
+  if (user) {
+    return {
+      user,
+      authorization: await firebasePaymentAuthorization(user),
+      guestCheckout: false
+    };
+  }
+  if (payment?.type === 'order') return { user: null, authorization: '', guestCheckout: true };
+  throw new Error('ამ გადახდის გასაგრძელებლად შედი Firebase ანგარიშში.');
 }
 function bankPaymentPayload(payment) {
   if (payment.type === 'order') {
@@ -724,11 +786,8 @@ async function resumePaymentAfterAuth(resume) {
   if (!activePayment) return;
   activePayment.provider = resume.provider;
   const user = firebaseApi?.getCurrentUser();
-  if (resume.provider && user?.emailVerified) {
+  if (resume.provider && user) {
     await requestBankConfirmation(resume.provider);
-  } else if (resume.provider && user && !user.emailVerified) {
-    const message = modalRoot.querySelector('[data-payment-message]');
-    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
   }
 }
 async function firebasePaymentAuthorization(user) {
@@ -759,20 +818,23 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
   if (!['tbc', 'bog'].includes(provider) || !activePayment) return;
   const payment = activePayment;
   payment.provider = provider;
-  const authUser = firebaseApi?.getCurrentUser();
-  if (!authUser) {
+  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+  let authContext;
+  try {
+    authContext = await paymentAuthContext(payment);
+  } catch (error) {
+    console.error('Unable to prepare payment authentication.', error);
+    if (message) message.textContent = paymentErrorMessage(error, 'ანგარიშის დადასტურება ვერ მოხერხდა.');
     showPaymentSignInPrompt(provider);
     return;
   }
-  if (!authUser.emailVerified) {
-    const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
-    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
+  if (!authContext.user && payment.type !== 'order') {
+    showPaymentSignInPrompt(provider);
     return;
   }
   const buttons = [...modalRoot.querySelectorAll('[data-payment-provider]')];
   const submit = checkoutForm?.querySelector('[type="submit"]');
   const originalSubmitLabel = submit?.textContent || '';
-  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
   const providerButton = buttons.find(button => button.dataset.paymentProvider === provider);
   const originalProviderButton = providerButton?.innerHTML || '';
   buttons.forEach(button => { button.disabled = true; });
@@ -791,15 +853,20 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
       await completeBankPayment(provider);
       return;
     }
+    const checkoutPayload = bankPaymentPayload(payment);
+    if (authContext.user?.email) {
+      checkoutPayload.buyer = { ...checkoutPayload.buyer, email: authContext.user.email };
+    }
     const response = await fetch(`/api/payments/${provider}/create`, {
       method: 'POST',
       headers: {
-        Authorization: await firebasePaymentAuthorization(authUser),
+        ...(authContext.authorization ? { Authorization: authContext.authorization } : {}),
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        ...bankPaymentPayload(payment),
+        ...checkoutPayload,
         idempotencyKey: payment.idempotencyKey,
+        ...(authContext.guestCheckout ? { guestCheckout: true } : {}),
         intent: 'quote'
       })
     });
@@ -811,8 +878,10 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
         code: result?.error || 'invalid_quote_response'
       });
       const quoteErrors = {
-        authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
+        authentication_required: 'გადახდის სესიის შექმნა ვერ მოხერხდა. განაახლე გვერდი და სცადე თავიდან.',
         invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
+        invalid_guest_checkout: 'სტუმრის გადახდის სესია არასწორია. განაახლე გვერდი და სცადე თავიდან.',
+        guest_email_required: 'სტუმრის გადახდისთვის შეიყვანე სწორი ელფოსტა.',
         firebase_admin_not_configured: 'გადახდის სერვისი დროებით მიუწვდომელია.',
         payment_provider_not_configured: 'გადახდის სერვისის კონფიგურაცია არასრულია. სცადე მოგვიანებით.',
         invalid_products: 'შეკვეთაში ნივთები არასწორადაა მითითებული.',
@@ -872,21 +941,24 @@ async function completeBankPayment(provider, checkoutForm = null) {
   if (!['tbc', 'bog'].includes(provider)) return;
   const payment = activePayment;
   if (!payment) return;
-  const authUser = firebaseApi?.getCurrentUser();
-  if (!authUser) {
+  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
+  let authContext;
+  try {
+    authContext = await paymentAuthContext(payment);
+  } catch (error) {
+    console.error('Unable to prepare payment authentication.', error);
+    if (message) message.textContent = paymentErrorMessage(error, 'ანგარიშის დადასტურება ვერ მოხერხდა.');
     showPaymentSignInPrompt(provider);
     return;
   }
-  if (!authUser.emailVerified) {
-    const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
-    if (message) message.textContent = 'გადახდის გასაგრძელებლად ელფოსტა უნდა დაადასტურო.';
+  if (!authContext.user && payment.type !== 'order') {
+    showPaymentSignInPrompt(provider);
     return;
   }
   const buttons = [...modalRoot.querySelectorAll('[data-payment-provider], [data-payment-confirm]')];
   const submit = checkoutForm?.querySelector('[type="submit"]');
   const originalSubmitLabel = submit?.textContent || '';
   const providerInputs = checkoutForm ? [...checkoutForm.querySelectorAll('[data-payment-method-radio]')] : [];
-  const message = checkoutForm?.querySelector('[data-checkout-message]') || modalRoot.querySelector('[data-payment-message]');
   const actionButton = modalRoot.querySelector('[data-payment-confirm]')
     || buttons.find(button => button.dataset.paymentProvider === provider);
   const originalActionButton = actionButton?.innerHTML || '';
@@ -904,15 +976,19 @@ async function completeBankPayment(provider, checkoutForm = null) {
   if (message) message.textContent = '';
   try {
     const payload = bankPaymentPayload(payment);
+    if (authContext.user?.email && payment.type === 'order') {
+      payload.buyer = { ...payload.buyer, email: authContext.user.email };
+    }
     const response = await fetch(`/api/payments/${provider}/create`, {
       method: 'POST',
       headers: {
-        Authorization: await firebasePaymentAuthorization(authUser),
+        ...(authContext.authorization ? { Authorization: authContext.authorization } : {}),
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         ...payload,
         idempotencyKey: payment.idempotencyKey,
+        ...(authContext.guestCheckout ? { guestCheckout: true } : {}),
         ...(payment.type === 'order' ? { intent: 'create', quoteToken: payment.quoteToken } : {})
       })
     });
@@ -923,6 +999,11 @@ async function completeBankPayment(provider, checkoutForm = null) {
       console.error('Bank payment response was not valid JSON.', { provider, status: response.status, error });
       throw new Error('გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.');
     }
+    if (response.ok && payment.type === 'order' && result?.status === 'SIMULATED'
+      && result.sandbox === true && typeof result.orderId === 'string') {
+      window.location.assign(`/payment/success?orderId=${encodeURIComponent(result.orderId)}`);
+      return;
+    }
     if (!response.ok || !result?.redirectUrl) {
       console.error('Bank payment creation failed.', {
         provider,
@@ -930,8 +1011,10 @@ async function completeBankPayment(provider, checkoutForm = null) {
         code: result?.error || 'missing_redirect_url'
       });
       const errorMessages = {
-        authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
+        authentication_required: 'გადახდის სესიის შექმნა ვერ მოხერხდა. განაახლე გვერდი და სცადე თავიდან.',
         invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
+        invalid_guest_checkout: 'სტუმრის გადახდის სესია არასწორია. განაახლე გვერდი და სცადე თავიდან.',
+        guest_email_required: 'სტუმრის გადახდისთვის შეიყვანე სწორი ელფოსტა.',
         firebase_admin_not_configured: 'გადახდის სერვისი დროებით მიუწვდომელია.',
         payment_provider_not_configured: 'არჩეული ბანკის გადახდა ამჟამად მიუწვდომელია.',
         app_base_url_not_configured: 'გადახდის სერვისის მისამართი არ არის კონფიგურირებული.',
@@ -1304,6 +1387,7 @@ async function openDirectOrder(product) {
   openModal('შეკვეთის გაფორმება', `<form id="direct-checkout-form" class="modal-form" data-product-id="${escapeHTML(product.id)}">
     <p class="modal-lead">${escapeHTML(productName(product))} · <strong>${money(product.price)}</strong></p>
     <label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" value="${escapeHTML(buyer?.name || '')}" required></label>
+    <label class="field-label">ელფოსტა<input name="email" type="email" autocomplete="email" value="${escapeHTML(firebaseApi?.getCurrentUser()?.email || '')}" required></label>
     <label class="field-label">ტელეფონი<input name="phone" type="tel" autocomplete="tel" value="${escapeHTML(buyer?.socials?.phone || '')}" required></label>
     <div class="delivery-fields"><label class="field-label">${escapeHTML(tr('ქალაქი'))}<input name="city" autocomplete="address-level2" value="${escapeHTML(buyer?.deliveryOrigin?.city || '')}" required></label>
     <label class="field-label">${escapeHTML(tr('უბანი / მისამართი'))}<input name="address" autocomplete="street-address" value="${escapeHTML(buyer?.deliveryOrigin?.address || '')}" required></label>
@@ -1368,11 +1452,6 @@ async function submitDirectOrder(form) {
     message.textContent = 'მიწოდების საფასური არასწორია. აირჩიე სხვა მეთოდი.';
     return;
   }
-  const authUser = firebaseApi?.getCurrentUser();
-  if (!authUser?.emailVerified || !authUser.email) {
-    message.textContent = 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.';
-    return;
-  }
   const data = new FormData(form);
   const provider = String(data.get('paymentProvider') || '');
   if (!['tbc', 'bog'].includes(provider)) {
@@ -1392,7 +1471,7 @@ async function submitDirectOrder(form) {
     const buyer = {
       name: String(data.get('name')).trim(),
       phone: String(data.get('phone')).trim(),
-      email: authUser.email,
+      email: String(data.get('email') || '').trim().toLowerCase(),
       city: buyerLocation.city,
       district: buyerLocation.district,
       address: buyerLocation.address
@@ -1433,9 +1512,10 @@ if (expiredVip) {
   storage.write('dz-user-products', state.userProducts);
   storage.write('dz_listings', state.userProducts);
 }
+const firebaseApi = window.DropZoneFirebase;
+if (firebaseApi) state.userProducts = [];
 const listings = [...state.userProducts];
 const allProducts = listings;
-const firebaseApi = window.DropZoneFirebase;
 const defaultCatalogCategories = ['ხელნაკეთი & ხელოვნება', 'ლოკალური ბრენდები', 'სთრითვარი', 'ფეხსაცმელი', 'აქსესუარები & ტექნიკა', 'პოსტერები & პრინტები', 'სახლი & დეკორი', 'ციფრული სერვისები', 'სხვა…'];
 let activeAds = [];
 let catalogCategories = [...defaultCatalogCategories];
@@ -1991,6 +2071,7 @@ function renderPremium() {
 }
 function openModal(title, body, extraClass = '') {
   if (!modalRoot) return;
+  stopPaymentModalAuthObserver();
   chatRequestToken += 1;
   if (chatMessagesUnsubscribe) {
     chatMessagesUnsubscribe();
@@ -2013,6 +2094,7 @@ function openModal(title, body, extraClass = '') {
     phoneField.innerHTML = `${escapeHTML(tr('ტელეფონი'))}<input name="phone" type="tel" placeholder="+995 5XX XX XX XX">`;
     businessFields.prepend(phoneField);
   }
+  if (modalRoot.querySelector('.payment-method-modal')) observePaymentModalAuth();
   document.body.classList.add('modal-open');
   modalRoot.querySelector('.modal-close')?.focus();
 }
@@ -2054,6 +2136,7 @@ function openListingModal() {
 }
 function closeModal() {
   if (!modalRoot) return;
+  stopPaymentModalAuthObserver();
   restorePageMeta();
   chatRequestToken += 1;
   if (chatMessagesUnsubscribe) {
@@ -2723,7 +2806,8 @@ function checkoutModal() {
     return;
   }
   activePromo = null;
-  openModal(tr('შეკვეთის გაფორმება'), `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong id="checkout-total">${money(total)}</strong></p><p><span>მიწოდების საფასური</span><strong>მისამართის მიხედვით სერვერზე გამოითვლება</strong></p><p><span>საბოლოო ჩამოჭრა</span><strong>ბანკთან დადასტურებამდე გამოჩნდება</strong></p></div><p class="demo-note">ბანკის გადახდის დაწყებამდე სერვერი გადაამოწმებს ნივთის ფასს, მიწოდებასა და საკომისიოს. ბარათის მონაცემები DropZone-ზე არ ინახება.</p><form id="checkout-form" class="modal-form"><label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" required></label><label class="field-label">${escapeHTML(tr('ტელეფონი'))}<input name="phone" type="tel" autocomplete="tel" required></label><label class="field-label">ქალაქი<input name="city" autocomplete="address-level2" required></label><label class="field-label">${escapeHTML(tr('მიწოდების მისამართი'))}<input name="address" autocomplete="street-address" required></label><fieldset class="checkout-delivery-methods"><legend>მიწოდების მეთოდი</legend><label><input type="radio" name="deliveryMethod" value="courier" checked><span>DropZone Courier · სერვერზე გამოითვლება</span></label>${sellerDeliveryAvailable ? `<label><input type="radio" name="deliveryMethod" value="seller"><span>Seller Delivery · ${escapeHTML(money(sellerDeliveryFee))}</span></label>` : ''}</fieldset><button class="button button-primary full-button" type="submit">${escapeHTML(tr('გადახდაზე გადასვლა'))} <span>↗</span></button></form>`);
+  const checkoutEmail = String(firebaseApi?.getCurrentUser()?.email || '').trim();
+  openModal(tr('შეკვეთის გაფორმება'), `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong id="checkout-total">${money(total)}</strong></p><p><span>მიწოდების საფასური</span><strong>მისამართის მიხედვით სერვერზე გამოითვლება</strong></p><p><span>საბოლოო ჩამოჭრა</span><strong>ბანკთან დადასტურებამდე გამოჩნდება</strong></p></div><p class="demo-note">ბანკის გადახდის დაწყებამდე სერვერი გადაამოწმებს ნივთის ფასს, მიწოდებასა და საკომისიოს. ბარათის მონაცემები DropZone-ზე არ ინახება.</p><form id="checkout-form" class="modal-form"><label class="field-label">${escapeHTML(tr('მიმღების სახელი'))}<input name="name" autocomplete="name" required></label><label class="field-label">ელფოსტა<input name="email" type="email" autocomplete="email" value="${escapeHTML(checkoutEmail)}" required></label><label class="field-label">${escapeHTML(tr('ტელეფონი'))}<input name="phone" type="tel" autocomplete="tel" required></label><label class="field-label">ქალაქი<input name="city" autocomplete="address-level2" required></label><label class="field-label">${escapeHTML(tr('მიწოდების მისამართი'))}<input name="address" autocomplete="street-address" required></label><fieldset class="checkout-delivery-methods"><legend>მიწოდების მეთოდი</legend><label><input type="radio" name="deliveryMethod" value="courier" checked><span>DropZone Courier · სერვერზე გამოითვლება</span></label>${sellerDeliveryAvailable ? `<label><input type="radio" name="deliveryMethod" value="seller"><span>Seller Delivery · ${escapeHTML(money(sellerDeliveryFee))}</span></label>` : ''}</fieldset><button class="button button-primary full-button" type="submit">${escapeHTML(tr('გადახდაზე გადასვლა'))} <span>↗</span></button></form>`);
 }
 function cartSubtotal() {
   return state.cart.reduce((sum, item) => {
@@ -3001,7 +3085,7 @@ openSharedArtist();
 if (firebaseApi) {
   firebaseApi.onUserAuthStateChanged(async authUser => {
     const revision = ++firebaseAuthRevision;
-    syncPaymentAuthState(authUser);
+    syncPaymentAuthState();
     if (!authUser) {
       if (currentUser()?.uid) {
         localStorage.removeItem('dz-user');
@@ -3012,7 +3096,13 @@ if (firebaseApi) {
     try {
       const profile = await firebaseApi.getUserProfile(authUser.uid);
       if (revision !== firebaseAuthRevision || firebaseApi.getCurrentUser()?.uid !== authUser.uid) return;
-      if (!profile) return;
+      if (!profile) {
+        if (authUser.isAnonymous && currentUser()?.uid) {
+          localStorage.removeItem('dz-user');
+          updateHeader();
+        }
+        return;
+      }
       const user = { ...profile, uid: authUser.uid, email: authUser.email || profile.email };
       if (Array.isArray(profile.wishlist)) state.favorites = profile.wishlist.map(String);
       if (Array.isArray(profile.cart)) state.cart = normalizeCart(profile.cart);
@@ -3030,17 +3120,13 @@ if (firebaseApi) {
     }
   }, error => console.error('Firebase customer authentication state failed.', error));
   firebaseApi.subscribeProducts(remoteProducts => {
-    const merged = new Map(state.userProducts
-      .filter(product => !product.firebaseManaged && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold')
-      .map(product => [String(product.id), product]));
-    remoteProducts.forEach(product => merged.set(String(product.id), {
+    const synchronized = remoteProducts.map(product => ({
       ...product,
       name: String(product.name || '').trim(),
       price: Number(product.price),
       itemStatus: product.itemStatus || 'Available',
       firebaseManaged: true
     }));
-    const synchronized = [...merged.values()];
     state.userProducts = synchronized;
     allProducts.splice(0, allProducts.length, ...synchronized);
     renderProducts();
@@ -3089,7 +3175,7 @@ window.addEventListener('storage', event => {
       updateCommissionPreview();
     }
   }
-  if (event.key === 'dz-user-products' || event.key === 'dz_listings') {
+  if (!firebaseApi && (event.key === 'dz-user-products' || event.key === 'dz_listings')) {
     try {
       const products = JSON.parse(event.newValue || '[]');
       if (!Array.isArray(products)) throw new Error('Stored product list must be an array.');
@@ -3159,22 +3245,6 @@ document.addEventListener('click', event => {
     const product = allProducts.find(item => String(item.id) === String(target.dataset.orderNow));
     if (!product || product.approvalStatus !== 'Approved' || product.itemStatus === 'Sold') {
       showToast('ეს ნამუშევარი ამჟამად ხელმისაწვდომი არ არის.');
-      return;
-    }
-    const authUser = firebaseApi?.getCurrentUser();
-    if (firebaseApi && !authUser) {
-      authModal('login');
-      showToast('შეკვეთის გასაფორმებლად შედი დადასტურებულ ანგარიშში.');
-      return;
-    }
-    if (firebaseApi && !authUser.emailVerified) {
-      firebaseApi.refreshCurrentUser().then(verified => {
-        if (verified) startDirectOrder(product);
-        else showToast('შეკვეთამდე ელფოსტა უნდა დაადასტურო.');
-      }).catch(error => {
-        console.error('Unable to refresh customer email verification.', error);
-        showToast('ელფოსტის დადასტურების მდგომარეობა ვერ განახლდა.');
-      });
       return;
     }
     startDirectOrder(product);
@@ -3362,11 +3432,15 @@ document.addEventListener('click', event => {
   if (target.matches('[data-checkout]')) {
     const authUser = firebaseApi?.getCurrentUser();
     if (firebaseApi && !authUser) {
-      authModal('login');
-      showToast('შეკვეთის ისტორიისთვის ჯერ Firebase ანგარიშში შედი.');
+      ensurePaymentUser({ type: 'order' })
+        .then(() => checkoutModal())
+        .catch(error => {
+          console.error('Unable to prepare guest checkout.', error);
+          showToast('სტუმრის გადახდა ვერ მომზადდა. შეამოწმე კავშირი და სცადე თავიდან.');
+        });
       return;
     }
-    if (firebaseApi && !authUser.emailVerified) {
+    if (false && firebaseApi && !authUser.emailVerified) {
       firebaseApi.refreshCurrentUser().then(verified => {
         if (verified) checkoutModal();
         else showToast('შეკვეთამდე ელფოსტა უნდა დაადასტურო.');
@@ -3724,7 +3798,7 @@ document.addEventListener('submit', async event => {
             console.error('Unable to refresh the signed-in customer session.', error);
             if (!firebaseApi.getCurrentUser()) throw error;
           }
-          syncPaymentAuthState(firebaseApi.getCurrentUser());
+          syncPaymentAuthState();
         }
         if (user.banned) throw new Error('ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.');
         const profileLoadFailed = user.profileLoadFailed === true;
@@ -3838,11 +3912,11 @@ document.addEventListener('submit', async event => {
     const data = new FormData(event.target);
     checkoutBuyer = {
       name: String(data.get('name') || '').trim(),
+      email: String(data.get('email') || '').trim().toLowerCase(),
       phone: String(data.get('phone') || '').trim(),
       city: String(data.get('city') || '').trim(),
       address: String(data.get('address') || '').trim(),
-      deliveryMethod: String(data.get('deliveryMethod') || 'courier'),
-      email: currentUser()?.email || ''
+      deliveryMethod: String(data.get('deliveryMethod') || 'courier')
     };
     checkoutQueue = [...groups.values()];
     openNextCheckoutPayment();
@@ -3878,7 +3952,36 @@ document.addEventListener('submit', async event => {
     if (!form.reportValidity()) return;
     const data = new FormData(form);
     const role = data.get('sellerRole');
-    const user = storage.read('dz-user', null);
+    const formMessage = form.querySelector('#form-message') || document.getElementById('form-message');
+    const reportListingError = message => {
+      if (formMessage) formMessage.textContent = message;
+      showToast(message);
+    };
+    if (!firebaseApi) {
+      console.error('Artwork publishing requires Firebase shared storage.', window.DropZoneFirebaseStatus);
+      reportListingError('ნამუშევრის საერთო ბაზაში გამოსაქვეყნებლად Firebase სერვისი მიუწვდომელია. მონაცემები ლოკალურად არ შენახულა.');
+      return;
+    }
+    const firebaseUser = firebaseApi.getCurrentUser();
+    if (!firebaseUser) {
+      reportListingError('ნამუშევრის გამოსაქვეყნებლად შედი შენს ანგარიშში და სცადე თავიდან.');
+      return;
+    }
+    let user;
+    try {
+      const cachedUser = storage.read('dz-user', null);
+      const profile = await firebaseApi.getUserProfile(firebaseUser.uid);
+      user = {
+        ...(cachedUser?.uid === firebaseUser.uid ? cachedUser : {}),
+        ...(profile || {}),
+        uid: firebaseUser.uid,
+        email: firebaseUser.email || profile?.email || ''
+      };
+    } catch (error) {
+      console.error('Unable to verify the artwork owner profile.', error);
+      reportListingError('ანგარიშის მონაცემები ვერ ჩაიტვირთა. შეამოწმე კავშირი და სცადე თავიდან.');
+      return;
+    }
     if (user?.banned) { showToast('ანგარიში დაბლოკილია. განცხადების დამატება შეუძლებელია.'); return; }
     if (role === 'business' && user?.role !== 'business') {
       openModal(tr('მაღაზიის ანგარიში გჭირდება'), `<p class="modal-lead">${escapeHTML(tr('მაღაზიის განცხადებებისთვის ჯერ შექმენი კომპანიის ანგარიში.'))}</p><button class="button button-primary" data-register-business type="button">${escapeHTML(tr('კომპანიის ანგარიშის შექმნა'))} <span>↗</span></button>`); return;
@@ -3908,23 +4011,10 @@ document.addEventListener('submit', async event => {
       showToast('აირჩიე 100 MB-ზე მცირე ფოტო ან ვიდეო.');
       return;
     }
-    if (!firebaseApi && mediaFile.type.startsWith('video/')) {
-      showToast('ვიდეოს ატვირთვისთვის საჭიროა Firebase Storage-ის კონფიგურაცია.');
-      return;
-    }
-    if (!firebaseApi && mediaFile.size > 12 * 1024 * 1024) {
-      showToast('LocalStorage დემოში ფოტო 12 MB-ზე ნაკლები უნდა იყოს. Firebase-ის ჩართვის შემდეგ მაქსიმუმი 100 MB-ია.');
-      return;
-    }
-    let imageData = '';
-    if (!firebaseApi) {
-      try { imageData = await compressPhoto(mediaFile); }
-      catch (error) { showToast(tr(error.message)); return; }
-    }
     const business = role === 'business';
     const socialKeys = ['instagram','tiktok','facebook','whatsapp','website'];
     const socials = Object.fromEntries([...socialKeys, 'email', 'phone'].map(key => [key, data.get(key) || user?.socials?.[key] || '']));
-    let newProduct = { id: `user-${Date.now()}`, name: String(data.get('name')).trim(), brand: business ? data.get('storeName') : user?.name || 'DropZone', category: data.get('category'), tags: data.getAll('tags').map(tag => String(tag)), price: Number(data.get('price')), city: data.get('city'), sellerType: business ? 'business' : 'private', verified: business && user?.verified === true, seller: business ? data.get('storeName') : user?.name || 'კერძო შემქმნელი', sellerId: String(user?.email || '').toLowerCase(), sellerBio: user?.bio || '', image: imageData, mediaUrl: '', mediaType: mediaFile.type.startsWith('video/') ? 'video' : 'image', fileName: mediaFile.name, description: data.get('description'), promotion: 'free', promotionExpires: 0, approvalStatus: 'Pending', itemStatus: 'Available', socials, address: business ? data.get('address') || user?.address || '' : '' };
+    let newProduct = { id: `user-${Date.now()}`, name: String(data.get('name')).trim(), brand: business ? data.get('storeName') : user?.name || 'DropZone', category: data.get('category'), tags: data.getAll('tags').map(tag => String(tag)), price: Number(data.get('price')), city: data.get('city'), sellerType: business ? 'business' : 'private', verified: business && user?.verified === true, seller: business ? data.get('storeName') : user?.name || 'კერძო შემქმნელი', sellerId: String(firebaseUser.email || user?.email || '').toLowerCase(), sellerBio: user?.bio || '', image: '', mediaUrl: '', mediaType: mediaFile.type.startsWith('video/') ? 'video' : 'image', fileName: mediaFile.name, description: data.get('description'), promotion: 'free', promotionExpires: 0, approvalStatus: 'Pending', itemStatus: 'Available', socials, address: business ? data.get('address') || user?.address || '' : '' };
     const customOrigin = data.get('originMode') === 'custom';
     const originCity = String(customOrigin ? data.get('originCity') || '' : user?.deliveryOrigin?.city || data.get('city') || '').trim();
     const originDistrict = String(customOrigin ? data.get('originDistrict') || '' : user?.deliveryOrigin?.district || '').trim();
@@ -3941,16 +4031,29 @@ document.addEventListener('submit', async event => {
     };
     newProduct.sellerDeliveryEnabled = sellerDeliveryEnabled;
     if (sellerDeliveryEnabled) newProduct.sellerDeliveryFee = sellerDeliveryFee;
-    newProduct.sellerUid = String(user?.uid || '');
+    newProduct.sellerUid = firebaseUser.uid;
     newProduct.localMaker = business || data.get('localMaker') === 'on';
-    if (firebaseApi) {
-      try {
-        newProduct = { ...(await firebaseApi.createProduct(newProduct, mediaFile)), firebaseManaged: true };
-      } catch (error) {
-        console.error('Firebase product upload failed.', error);
-        showToast('ფაილის ან პროდუქტის Firebase-ში შენახვა ვერ მოხერხდა. შეამოწმე Storage/Firestore წვდომა.');
-        return;
+    const submitButton = form.querySelector('[type="submit"]');
+    const originalSubmitLabel = submitButton?.textContent || '';
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'ატვირთვა მიმდინარეობს…';
+    }
+    if (formMessage) formMessage.textContent = 'ფოტო და განცხადება საერთო ბაზაში იტვირთება…';
+    try {
+      newProduct = { ...(await firebaseApi.createProduct(newProduct, mediaFile)), firebaseManaged: true };
+    } catch (error) {
+      console.error('Firebase product upload failed.', error);
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = originalSubmitLabel;
       }
+      reportListingError(listingSaveErrorMessage(error));
+      return;
+    }
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalSubmitLabel;
     }
     const nextUserProducts = [newProduct, ...state.userProducts];
     try {
@@ -3959,10 +4062,6 @@ document.addEventListener('submit', async event => {
       localStorage.setItem('dz-user-listings', JSON.stringify(business ? state.userListings : state.userListings + 1));
       if (business) localStorage.setItem('dz-business-listings', JSON.stringify(businessListings + 1));
     } catch {
-      if (!firebaseApi) {
-        showToast(tr('ატვირთული ფაილი ძალიან დიდია LocalStorage-ში შესანახად. შეამცირე ფოტო ან ჩართე Firebase Storage.'));
-        return;
-      }
       console.warn('Product was saved to Firebase but could not be mirrored to localStorage.');
     }
     state.userProducts = nextUserProducts;

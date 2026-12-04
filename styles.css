@@ -255,6 +255,8 @@ body { font-variant-emoji: text; }
 .payment-provider-options .button { width: 100%; min-width: 0; padding-inline: 8px; border: 1px solid #C9B8AA; background: #F4EFE6; color: #29211D; font-size: 9px; line-height: 1.35; text-align: center; white-space: normal; }
 .payment-provider-options .button:hover,.payment-provider-options .button:focus-visible { border-color: #C85A32; background: #C85A32; color: #fff; }
 .payment-provider-options .button:active { background: #A84626; color: #fff; }
+.payment-auth-status { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0; padding:9px 11px; border:1px solid #E1D4C8; background:#FBF8F2; color:#5F5148; font-size:9px; }
+.payment-auth-status strong { overflow-wrap:anywhere; color:#29211D; font-size:9px; font-weight:700; text-align:right; }
 .payment-signin-prompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }
 .payment-signin-prompt[hidden] { display: none; }
 .payment-signin-prompt p { margin: 0; color: #29211D; font-size: 9px; }
