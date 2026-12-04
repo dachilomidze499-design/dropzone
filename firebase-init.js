@@ -379,16 +379,24 @@
       await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       const credential = await firebase.auth().signInWithEmailAndPassword(email, password);
       const user = credential.user;
-      const userSnapshot = await users.doc(user.uid).get();
-      const snapshot = userSnapshot.exists ? userSnapshot : await legacyUserProfiles.doc(user.uid).get();
-      const profile = snapshot.exists ? snapshot.data() : {};
+      let profile = {};
+      let profileLoadFailed = false;
+      try {
+        const userSnapshot = await users.doc(user.uid).get();
+        const snapshot = userSnapshot.exists ? userSnapshot : await legacyUserProfiles.doc(user.uid).get();
+        profile = snapshot.exists ? snapshot.data() : {};
+      } catch (error) {
+        console.error('Firebase sign-in succeeded, but the customer profile could not be loaded.', error);
+        profileLoadFailed = true;
+      }
       return {
         ...profile,
         uid: user.uid,
         email: user.email || String(email).trim().toLowerCase(),
         name: profile.name || user.displayName || user.email || '',
         balance: Number(profile.balance || 0),
-        banned: profile.banned === true
+        banned: profile.banned === true,
+        ...(profileLoadFailed ? { profileLoadFailed: true } : {})
       };
     },
     async signOutUser() {

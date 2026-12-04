@@ -256,8 +256,23 @@ body { font-variant-emoji: text; }
 .payment-provider-options .button:hover,.payment-provider-options .button:focus-visible { border-color: #C85A32; background: #C85A32; color: #fff; }
 .payment-provider-options .button:active { background: #A84626; color: #fff; }
 .payment-signin-prompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }
+.payment-signin-prompt[hidden] { display: none; }
 .payment-signin-prompt p { margin: 0; color: #29211D; font-size: 9px; }
 .payment-signin-prompt .button { flex: 0 0 auto; margin: 0; padding: 8px 12px; font-size: 9px; }
+.modal.payment-method-modal .modal-content,.modal.payment-confirmation-modal .modal-content { padding: clamp(20px,4vw,30px); }
+.payment-result .payment-success-state { margin: 18px 0; padding: 24px; border: 1px solid #D6E8DA; border-radius: 18px; background: #FBF8F2; color: #29211D; text-align: center; }
+.payment-result .payment-success-mark { display: grid; width: 76px; height: 76px; margin: 0 auto 14px; place-items: center; border: 3px solid #4A9A69; border-radius: 50%; background: #EAF5ED; }
+.payment-result .payment-success-check { width: 40px; height: 40px; overflow: visible; animation: payment-success-rotate .8s cubic-bezier(.2,.8,.2,1) both; }
+.payment-result .payment-success-check path { fill: none; stroke: #2D7A4A; stroke-linecap: round; stroke-linejoin: round; stroke-width: 4; stroke-dasharray: 46; stroke-dashoffset: 46; animation: payment-success-draw .55s .25s ease-out forwards; }
+.payment-result .payment-success-state h2 { margin: 0 0 8px; color: #245C3E; font-size: clamp(19px,4vw,26px); line-height: 1.35; }
+.payment-result .payment-success-state p { margin: 0; color: #4B5D50; }
+.payment-result .payment-result-order { margin: 12px 0; color: #514840; }
+.payment-result .payment-result-order strong { color: #29211D; }
+@keyframes payment-success-rotate { from { opacity: 0; transform: rotate(-120deg) scale(.6); } to { opacity: 1; transform: rotate(0) scale(1); } }
+@keyframes payment-success-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .payment-result .payment-success-check,.payment-result .payment-success-check path { animation-duration: .01ms; animation-delay: 0ms; }
+}
 .modal.payment-confirmation-modal { border: 1px solid #C85A32; background: #F4EFE6; color: #29211D; }
 .payment-confirmation-modal .modal-content,.payment-confirmation-modal h2,.payment-confirmation-modal .eyebrow,
 .payment-confirmation-modal .modal-lead,.payment-confirmation-modal .demo-note { color: #29211D; }

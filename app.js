@@ -632,6 +632,7 @@ let checkoutQueue = [];
 let checkoutBuyer = null;
 let activePromo = null;
 let pendingPaymentAuth = null;
+let firebaseAuthRevision = 0;
 function validGeorgianIban(value) {
   return /^GE\d{2}[A-Z]{2}\d{15,16}$/.test(String(value || '').replace(/\s/g, '').toUpperCase());
 }
@@ -652,8 +653,20 @@ async function openPaymentRequest(type, amount, details = {}, orderId = `DZ-${ty
   const rows = type === 'order'
     ? `<div class="delivery-summary payment-estimate"><p><span>ნივთების ჯამი</span><strong>${money(itemSubtotal)}</strong></p><p><span>მიწოდების საფასური</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(details.deliveryFee)}</strong></p><p><span>საბოლოო ჯამი</span><strong>${details.deliveryFee === undefined ? 'სერვერზე გამოითვლება' : money(itemSubtotal + Number(details.deliveryFee))}</strong></p></div>`
     : `<p class="modal-lead">${escapeHTML(summary)} · <strong>${money(amount)}</strong></p>`;
-  const signInPrompt = firebaseApi?.getCurrentUser() ? '' : `<div class="payment-signin-prompt" data-payment-signin-prompt><p>გადახდის გასაგრძელებლად შედი Firebase ანგარიშში.</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
-  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, type === 'order' ? 'payment-confirmation-modal' : '');
+  const signInPrompt = `<div class="payment-signin-prompt" data-payment-signin-prompt><p>გადახდის გასაგრძელებლად შედი Firebase ანგარიშში.</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
+  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, `payment-method-modal${type === 'order' ? ' payment-confirmation-modal' : ''}`);
+  syncPaymentAuthState(firebaseApi?.getCurrentUser());
+}
+function syncPaymentAuthState(user = firebaseApi?.getCurrentUser()) {
+  const paymentModal = modalRoot.querySelector('.payment-method-modal');
+  if (!paymentModal) return;
+  const signedIn = Boolean(user && typeof user.getIdToken === 'function');
+  const prompt = paymentModal.querySelector('[data-payment-signin-prompt]');
+  if (prompt) prompt.hidden = signedIn;
+  const providerButtons = [...paymentModal.querySelectorAll('[data-payment-provider]')];
+  if (!providerButtons.some(button => button.getAttribute('aria-busy') === 'true')) {
+    providerButtons.forEach(button => { button.disabled = false; });
+  }
 }
 function bankPaymentPayload(payment) {
   if (payment.type === 'order') {
@@ -728,6 +741,20 @@ async function firebasePaymentAuthorization(user) {
   }
   return `Bearer ${idToken}`;
 }
+function paymentErrorMessage(error, fallback) {
+  const authCode = String(error?.code || '');
+  const authErrors = {
+    'auth/network-request-failed': 'Firebase-თან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი.',
+    'auth/user-token-expired': 'სესია ამოიწურა. ხელახლა შედი ანგარიშში.',
+    'auth/invalid-user-token': 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი.',
+    'auth/user-disabled': 'ანგარიში დროებით დაბლოკილია. დაუკავშირდი მხარდაჭერას.'
+  };
+  if (authErrors[authCode]) return authErrors[authCode];
+  if (authCode.startsWith('auth/')) return 'Firebase ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.';
+  if (error instanceof TypeError) return 'გადახდის სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე ხელახლა.';
+  if (error instanceof SyntaxError) return 'გადახდის სერვერმა გაუგებარი პასუხი დააბრუნა. სცადე მოგვიანებით.';
+  return error?.message || fallback;
+}
 async function requestBankConfirmation(provider, checkoutForm = null) {
   if (!['tbc', 'bog'].includes(provider) || !activePayment) return;
   const payment = activePayment;
@@ -777,11 +804,17 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
       })
     });
     const result = await response.json();
-    if (!response.ok || !result.quoteToken || !result.breakdown) {
+    if (!response.ok || !result?.quoteToken || !result?.breakdown) {
+      console.error('Payment quote request failed.', {
+        provider,
+        status: response.status,
+        code: result?.error || 'invalid_quote_response'
+      });
       const quoteErrors = {
         authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
         invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
         firebase_admin_not_configured: 'გადახდის სერვისი დროებით მიუწვდომელია.',
+        payment_provider_not_configured: 'გადახდის სერვისის კონფიგურაცია არასრულია. სცადე მოგვიანებით.',
         invalid_products: 'შეკვეთაში ნივთები არასწორადაა მითითებული.',
         product_not_found: 'შეკვეთილი ნივთი აღარ მოიძებნა.',
         product_unavailable: 'შეკვეთილი ნივთი აღარ არის ხელმისაწვდომი.',
@@ -791,7 +824,7 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
         seller_delivery_unavailable: 'არჩეული Seller Delivery ამ ნივთისთვის მიუწვდომელია.',
         invalid_seller_delivery_fee: 'Seller Delivery-ის საფასური ნივთებისთვის განსხვავდება ან არასწორია.'
       };
-      throw new Error(quoteErrors[result.error] || 'სერვერზე შეკვეთის თანხის გადამოწმება ვერ მოხერხდა.');
+      throw new Error(quoteErrors[result?.error] || 'სერვერზე შეკვეთის თანხის გადამოწმება ვერ მოხერხდა.');
     }
     const breakdown = result.breakdown;
     const amounts = ['itemPrice', 'deliveryFee', 'platformCommission', 'sellerNetAmount', 'totalChargedAmount']
@@ -822,9 +855,7 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
     </div>`, 'payment-confirmation-modal');
   } catch (error) {
     console.error('Unable to verify checkout quote.', error);
-    if (message) message.textContent = error instanceof TypeError
-      ? 'გადახდის სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე ხელახლა.'
-      : error.message || 'გადახდის თანხის გადამოწმება ვერ მოხერხდა.';
+    if (message) message.textContent = paymentErrorMessage(error, 'გადახდის თანხის გადამოწმება ვერ მოხერხდა.');
     buttons.forEach(button => {
       button.disabled = false;
       button.removeAttribute('aria-busy');
@@ -888,10 +919,16 @@ async function completeBankPayment(provider, checkoutForm = null) {
     let result;
     try {
       result = await response.json();
-    } catch {
+    } catch (error) {
+      console.error('Bank payment response was not valid JSON.', { provider, status: response.status, error });
       throw new Error('გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.');
     }
-    if (!response.ok || !result.redirectUrl) {
+    if (!response.ok || !result?.redirectUrl) {
+      console.error('Bank payment creation failed.', {
+        provider,
+        status: response.status,
+        code: result?.error || 'missing_redirect_url'
+      });
       const errorMessages = {
         authentication_required: 'გადახდის გასაგრძელებლად შედი დადასტურებულ ანგარიშში.',
         invalid_authentication: 'ანგარიშის დადასტურება ვერ მოხერხდა. ხელახლა შედი ანგარიშში.',
@@ -910,7 +947,7 @@ async function completeBankPayment(provider, checkoutForm = null) {
         payment_quote_changed: 'შეკვეთის თანხა შეიცვალა. ხელახლა შეამოწმე თანხა.',
         payment_quote_expired: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.'
       };
-      throw new Error(errorMessages[result.error] || 'გადახდის დაწყება ვერ მოხერხდა. შეამოწმე მონაცემები ან სცადე მოგვიანებით.');
+      throw new Error(errorMessages[result?.error] || 'გადახდის დაწყება ვერ მოხერხდა. შეამოწმე მონაცემები ან სცადე მოგვიანებით.');
     }
     payment.redirectUrl = result.redirectUrl;
     const breakdown = result.breakdown || {};
@@ -949,9 +986,7 @@ async function completeBankPayment(provider, checkoutForm = null) {
     return;
   } catch (error) {
     console.error('Unable to start bank payment.', error);
-    if (message) message.textContent = error instanceof TypeError
-      ? 'გადახდის სერვერთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე ხელახლა.'
-      : error.message || 'გადახდის დაწყება ვერ მოხერხდა.';
+    if (message) message.textContent = paymentErrorMessage(error, 'გადახდის დაწყება ვერ მოხერხდა.');
     buttons.forEach(button => { button.disabled = false; });
     if (actionButton) {
       actionButton.removeAttribute('aria-busy');
@@ -2965,6 +3000,8 @@ openSharedProduct();
 openSharedArtist();
 if (firebaseApi) {
   firebaseApi.onUserAuthStateChanged(async authUser => {
+    const revision = ++firebaseAuthRevision;
+    syncPaymentAuthState(authUser);
     if (!authUser) {
       if (currentUser()?.uid) {
         localStorage.removeItem('dz-user');
@@ -2974,6 +3011,7 @@ if (firebaseApi) {
     }
     try {
       const profile = await firebaseApi.getUserProfile(authUser.uid);
+      if (revision !== firebaseAuthRevision || firebaseApi.getCurrentUser()?.uid !== authUser.uid) return;
       if (!profile) return;
       const user = { ...profile, uid: authUser.uid, email: authUser.email || profile.email };
       if (Array.isArray(profile.wishlist)) state.favorites = profile.wishlist.map(String);
@@ -2987,6 +3025,7 @@ if (firebaseApi) {
       state.balance = Number(user.balance || 0);
       updateHeader();
     } catch (error) {
+      if (revision !== firebaseAuthRevision) return;
       console.error('Unable to load the signed-in customer profile.', error);
     }
   }, error => console.error('Firebase customer authentication state failed.', error));
@@ -3685,20 +3724,26 @@ document.addEventListener('submit', async event => {
             console.error('Unable to refresh the signed-in customer session.', error);
             if (!firebaseApi.getCurrentUser()) throw error;
           }
+          syncPaymentAuthState(firebaseApi.getCurrentUser());
         }
         if (user.banned) throw new Error('ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.');
-        users = users.filter(entry => entry.email !== user.email);
-        users.push(user);
+        const profileLoadFailed = user.profileLoadFailed === true;
+        const signedInUser = { ...user };
+        delete signedInUser.profileLoadFailed;
+        users = users.filter(entry => entry.email !== signedInUser.email);
+        users.push(signedInUser);
         storage.write('dz-users', users);
-        storage.write('dz-user', user);
-        state.balance = Number(user.balance || 0);
+        storage.write('dz-user', signedInUser);
+        state.balance = Number(signedInUser.balance || 0);
         saveState();
         updateHeader();
         const paymentResume = pendingPaymentAuth;
         pendingPaymentAuth = null;
         closeModal();
         showToast(form.dataset.mode === 'login'
-          ? tr('შესვლა წარმატებულია.')
+          ? profileLoadFailed
+            ? 'შესვლა წარმატებულია, თუმცა ანგარიშის მონაცემების ჩატვირთვა ვერ მოხერხდა.'
+            : tr('შესვლა წარმატებულია.')
           : 'ანგარიში შეიქმნა. შეკვეთის გასაფორმებლად ელფოსტა დაადასტურე.');
         await resumePaymentAfterAuth(paymentResume);
       } catch (error) {
