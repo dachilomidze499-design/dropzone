@@ -138,18 +138,64 @@ function requiredEnv(name) {
   return value;
 }
 
+function paymentQuoteSecret() {
+  const configured = process.env.PAYMENT_CALLBACK_SECRET?.trim();
+  if (configured) return configured;
+  if (sandboxFallbackEnabled()) {
+    const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+    if (projectId && privateKey) {
+      return createHash('sha256')
+        .update(`dropzone-payment-quote-sandbox\0${projectId}\0${privateKey}`)
+        .digest('hex');
+    }
+  }
+  return requiredEnv('PAYMENT_CALLBACK_SECRET');
+}
+
+const PAYMENT_CREDENTIAL_ALIASES = {
+  tbc: {
+    clientId: ['TBC_CLIENT_ID', 'TBC_PAY_CLIENT_ID'],
+    clientSecret: ['TBC_CLIENT_SECRET', 'TBC_PAY_CLIENT_SECRET'],
+    apiKey: ['TBC_API_KEY']
+  },
+  bog: {
+    clientId: ['BOG_CLIENT_ID', 'BOG_PAY_CLIENT_ID'],
+    clientSecret: ['BOG_CLIENT_SECRET', 'BOG_PAY_CLIENT_SECRET']
+  }
+};
+
+function providerCredential(provider, name) {
+  const aliases = PAYMENT_CREDENTIAL_ALIASES[provider]?.[name] || [];
+  return aliases.map(alias => process.env[alias]?.trim()).find(Boolean) || '';
+}
+
+function requiredProviderCredential(provider, name) {
+  const value = providerCredential(provider, name);
+  if (!value) {
+    const alias = PAYMENT_CREDENTIAL_ALIASES[provider]?.[name]?.[0] || `${provider}_${name}`;
+    throw new PaymentError(503, 'payment_provider_not_configured', `${alias} is not configured.`);
+  }
+  return value;
+}
+
 function paymentCredentialState(provider) {
   const names = provider === 'tbc'
-    ? ['TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY']
-    : ['BOG_CLIENT_ID', 'BOG_CLIENT_SECRET'];
-  const configured = names.map(name => Boolean(process.env[name]?.trim()));
+    ? ['clientId', 'clientSecret', 'apiKey']
+    : ['clientId', 'clientSecret'];
+  const configured = names.map(name => Boolean(providerCredential(provider, name)));
   return configured.every(Boolean) ? 'configured' : configured.some(Boolean) ? 'partial' : 'missing';
 }
 
 function sandboxFallbackEnabled() {
-  const production = process.env.NODE_ENV === 'production'
-    && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
-  return !production && process.env.PAYMENT_SANDBOX_MODE !== 'false';
+  const production = process.env.VERCEL_ENV
+    ? process.env.VERCEL_ENV === 'production'
+    : process.env.NODE_ENV === 'production';
+  return !production && process.env.PAYMENT_SANDBOX_MODE?.trim().toLowerCase() !== 'false';
+}
+
+function canSandboxComplete(type) {
+  return type === 'PRODUCT_PURCHASE' && sandboxFallbackEnabled();
 }
 
 function getServices() {
@@ -294,9 +340,9 @@ async function jsonRequest(url, options) {
 }
 
 async function tbcToken() {
-  const clientId = requiredEnv('TBC_CLIENT_ID');
-  const clientSecret = requiredEnv('TBC_CLIENT_SECRET');
-  const apiKey = requiredEnv('TBC_API_KEY');
+  const clientId = requiredProviderCredential('tbc', 'clientId');
+  const clientSecret = requiredProviderCredential('tbc', 'clientSecret');
+  const apiKey = requiredProviderCredential('tbc', 'apiKey');
   const form = new URLSearchParams({ client_id: clientId, client_secret: clientSecret });
   const token = await jsonRequest(`${TBC_API}/access-token`, {
     method: 'POST',
@@ -308,8 +354,8 @@ async function tbcToken() {
 }
 
 async function bogToken() {
-  const clientId = requiredEnv('BOG_CLIENT_ID');
-  const clientSecret = requiredEnv('BOG_CLIENT_SECRET');
+  const clientId = requiredProviderCredential('bog', 'clientId');
+  const clientSecret = requiredProviderCredential('bog', 'clientSecret');
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
   const token = await jsonRequest(BOG_TOKEN_URL, {
     method: 'POST',
@@ -429,6 +475,25 @@ async function recordSandboxOrder(db, paymentRef, payment) {
     });
     if (buyerSnapshot.exists) transaction.update(buyerRef, { cart: [], updatedAt: timestamp });
   });
+}
+
+async function completeSandboxFallback(db, paymentRef, payment) {
+  try {
+    await recordSandboxOrder(db, paymentRef, payment);
+  } catch (sandboxError) {
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(paymentRef);
+      if (!snapshot.exists || !['PENDING', 'PROCESSING'].includes(snapshot.data().status)) return;
+      transitionStatus(snapshot.data().status, 'FAILED');
+      transaction.update(paymentRef, {
+        status: 'FAILED',
+        failureCode: sandboxError.code || 'sandbox_order_failed',
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    });
+    throw sandboxError;
+  }
+  return { orderId: payment.id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
 }
 
 async function createPayment(provider, req, body) {
@@ -607,7 +672,7 @@ async function createPayment(provider, req, body) {
         userUid: user.uid,
         requestHash,
         payment
-      }, requiredEnv('PAYMENT_CALLBACK_SECRET')),
+      }, paymentQuoteSecret()),
       status: 'QUOTED',
       breakdown: publicBreakdown(payment)
     };
@@ -618,30 +683,17 @@ async function createPayment(provider, req, body) {
       userUid: user.uid,
       requestHash,
       payment
-    }, requiredEnv('PAYMENT_CALLBACK_SECRET'));
+    }, paymentQuoteSecret());
   }
   await paymentRef.create(payment);
   await paymentRef.update({ status: 'PROCESSING', updatedAt: FieldValue.serverTimestamp() });
   const credentialState = paymentCredentialState(provider);
   if (credentialState !== 'configured') {
-    let error;
-    if (credentialState === 'partial') {
-      error = new PaymentError(503, 'payment_provider_not_configured', 'Payment provider credentials are incomplete.');
-    } else if (type === 'PRODUCT_PURCHASE' && sandboxFallbackEnabled()) {
-      try {
-        await recordSandboxOrder(db, paymentRef, payment);
-      } catch (sandboxError) {
-        await paymentRef.update({
-          status: 'FAILED',
-          failureCode: sandboxError.code || 'sandbox_order_failed',
-          updatedAt: FieldValue.serverTimestamp()
-        });
-        throw sandboxError;
-      }
-      return { orderId: id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
-    } else {
-      error = new PaymentError(503, 'payment_provider_not_configured', 'Payment provider credentials are not configured.');
+    if (canSandboxComplete(type)) {
+      return completeSandboxFallback(db, paymentRef, payment);
     }
+    const error = new PaymentError(503, 'payment_provider_not_configured',
+      credentialState === 'partial' ? 'Payment provider credentials are incomplete.' : 'Payment provider credentials are not configured.');
     await paymentRef.update({
       status: 'FAILED',
       failureCode: error.code,
@@ -649,18 +701,26 @@ async function createPayment(provider, req, body) {
     });
     throw error;
   }
+  let providerSession;
   try {
-    const providerSession = await bankCreate(provider, payment, req);
-    await paymentRef.update({
-      providerPaymentId: providerSession.providerPaymentId,
-      redirectUrl: providerSession.redirectUrl,
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    return { orderId: id, redirectUrl: providerSession.redirectUrl, status: 'PROCESSING', breakdown: publicBreakdown(payment) };
+    providerSession = await bankCreate(provider, payment, req);
   } catch (error) {
+    if (canSandboxComplete(type)) {
+      console.warn('Bank payment failed; recording a non-charging sandbox order.', {
+        provider,
+        code: error.code || 'provider_error'
+      });
+      return completeSandboxFallback(db, paymentRef, payment);
+    }
     await paymentRef.update({ status: 'FAILED', failureCode: error.code || 'provider_error', updatedAt: FieldValue.serverTimestamp() });
     throw error;
   }
+  await paymentRef.update({
+    providerPaymentId: providerSession.providerPaymentId,
+    redirectUrl: providerSession.redirectUrl,
+    updatedAt: FieldValue.serverTimestamp()
+  });
+  return { orderId: id, redirectUrl: providerSession.redirectUrl, status: 'PROCESSING', breakdown: publicBreakdown(payment) };
 }
 
 async function bankStatus(provider, providerPaymentId) {
@@ -977,12 +1037,14 @@ module.exports = {
   callback,
   calculateCommission,
   calculateDeliveryFee,
+  canSandboxComplete,
   centsToGel,
   createPayment,
   createPaymentQuoteToken,
   guestPaymentIdentity,
   normalizeBankStatus,
   paymentCredentialState,
+  paymentQuoteSecret,
   paymentRequestHash,
   paymentStatus,
   rawRequestBody,

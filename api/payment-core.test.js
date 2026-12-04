@@ -3,10 +3,12 @@ const assert = require('node:assert/strict');
 const {
   calculateCommission,
   calculateDeliveryFee,
+  canSandboxComplete,
   createPaymentQuoteToken,
   guestPaymentIdentity,
   normalizeBankStatus,
   paymentCredentialState,
+  paymentQuoteSecret,
   paymentRequestHash,
   sandboxFallbackEnabled,
   toCents,
@@ -83,7 +85,9 @@ test('guest checkout identity is limited to order-specific, high-entropy product
 test('sandbox fallback is unavailable in production and distinguishes missing from partial bank credentials', () => {
   const original = Object.fromEntries([
     'NODE_ENV', 'VERCEL_ENV', 'PAYMENT_SANDBOX_MODE',
-    'TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY'
+    'TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY',
+    'TBC_PAY_CLIENT_ID', 'TBC_PAY_CLIENT_SECRET',
+    'BOG_CLIENT_ID', 'BOG_CLIENT_SECRET', 'BOG_PAY_CLIENT_ID', 'BOG_PAY_CLIENT_SECRET'
   ].map(key => [key, process.env[key]]));
   try {
     delete process.env.NODE_ENV;
@@ -92,12 +96,58 @@ test('sandbox fallback is unavailable in production and distinguishes missing fr
     delete process.env.TBC_CLIENT_ID;
     delete process.env.TBC_CLIENT_SECRET;
     delete process.env.TBC_API_KEY;
+    delete process.env.TBC_PAY_CLIENT_ID;
+    delete process.env.TBC_PAY_CLIENT_SECRET;
+    delete process.env.BOG_CLIENT_ID;
+    delete process.env.BOG_CLIENT_SECRET;
+    delete process.env.BOG_PAY_CLIENT_ID;
+    delete process.env.BOG_PAY_CLIENT_SECRET;
     assert.equal(sandboxFallbackEnabled(), true);
+    assert.equal(canSandboxComplete('PRODUCT_PURCHASE'), true);
+    assert.equal(canSandboxComplete('STATUS_UPGRADE'), false);
     assert.equal(paymentCredentialState('tbc'), 'missing');
-    process.env.TBC_CLIENT_ID = 'configured';
+    process.env.TBC_PAY_CLIENT_ID = 'configured';
     assert.equal(paymentCredentialState('tbc'), 'partial');
+    process.env.TBC_PAY_CLIENT_SECRET = 'configured';
+    process.env.TBC_API_KEY = 'configured';
+    assert.equal(paymentCredentialState('tbc'), 'configured');
+    process.env.BOG_PAY_CLIENT_ID = 'configured';
+    process.env.BOG_PAY_CLIENT_SECRET = 'configured';
+    assert.equal(paymentCredentialState('bog'), 'configured');
+    delete process.env.TBC_PAY_CLIENT_ID;
+    delete process.env.TBC_PAY_CLIENT_SECRET;
     process.env.NODE_ENV = 'production';
     assert.equal(sandboxFallbackEnabled(), false);
+    assert.equal(canSandboxComplete('PRODUCT_PURCHASE'), false);
+    process.env.NODE_ENV = 'test';
+    process.env.VERCEL_ENV = 'production';
+    assert.equal(sandboxFallbackEnabled(), false);
+    delete process.env.VERCEL_ENV;
+    process.env.PAYMENT_SANDBOX_MODE = 'FALSE';
+    assert.equal(sandboxFallbackEnabled(), false);
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('sandbox quotes use a stable server-derived key when the callback secret is absent', () => {
+  const original = Object.fromEntries([
+    'NODE_ENV', 'VERCEL_ENV', 'PAYMENT_SANDBOX_MODE', 'PAYMENT_CALLBACK_SECRET',
+    'FIREBASE_PROJECT_ID', 'FIREBASE_PRIVATE_KEY'
+  ].map(key => [key, process.env[key]]));
+  try {
+    process.env.NODE_ENV = 'test';
+    delete process.env.VERCEL_ENV;
+    delete process.env.PAYMENT_SANDBOX_MODE;
+    delete process.env.PAYMENT_CALLBACK_SECRET;
+    process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
+    process.env.FIREBASE_PRIVATE_KEY = 'test-service-private-key';
+    assert.equal(paymentQuoteSecret(), paymentQuoteSecret());
+    process.env.NODE_ENV = 'production';
+    assert.throws(() => paymentQuoteSecret(), { code: 'payment_provider_not_configured' });
   } finally {
     for (const [key, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[key];
