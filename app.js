@@ -2861,7 +2861,7 @@ function authModal(mode = 'register') {
     return;
   }
   const login = mode === 'login';
-  openModal(login ? tr('შესვლა') : tr('რეგისტრაცია'), `<div class="account-tabs"><button type="button" data-auth-mode="login" aria-selected="${login}">${escapeHTML(tr('შესვლა'))}</button><button type="button" data-auth-mode="register" aria-selected="${!login}">${escapeHTML(tr('რეგისტრაცია'))}</button></div><form id="auth-form" class="modal-form" data-mode="${login ? 'login' : 'register'}"><label class="field-label">${escapeHTML(tr('ელ. ფოსტა'))}<input name="email" type="email" autocomplete="email" required></label><label class="field-label">${escapeHTML(tr('პაროლი'))}<input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" minlength="6" required></label><div class="register-fields" ${login ? 'hidden' : ''}><label class="field-label">${escapeHTML(tr('სახელი ან მაღაზიის სახელი'))}<input name="name" required></label><label class="field-label">${escapeHTML(tr('ბიო'))}<textarea name="bio" rows="3" maxlength="500"></textarea></label><fieldset class="payment-options"><legend>${escapeHTML(tr('ანგარიშის ტიპი'))}</legend><label><input type="radio" name="role" value="private" checked> ${escapeHTML(tr('კერძო პირი'))}</label><label><input type="radio" name="role" value="business"> ${escapeHTML(tr('კომპანია / მაღაზია'))}</label></fieldset><div class="business-fields" id="auth-business-fields" hidden><p class="field-hint">${escapeHTML(tr('100 ₾ / თვე · 100 ნივთი · დადასტურებული ბეჯი'))}</p>${['address','instagram','tiktok','facebook','whatsapp','website'].map(key => `<label class="field-label">${escapeHTML(tr(key === 'address' ? 'შოურუმის მისამართი' : `${key}-ის ბმული`))}<input name="${key}" type="${key === 'address' ? 'text' : 'url'}" ${key === 'address' ? '' : `placeholder="https://${key === 'website' ? 'example.ge' : `${key}.com/...`}"`}></label>`).join('')}</div><p class="demo-note">${escapeHTML(tr('კერძო პირს აქვს 3 უფასო განცხადება.'))}</p></div><p class="form-message" id="auth-message" role="status"></p><button class="button button-primary" type="submit">${escapeHTML(tr(login ? 'შესვლა' : 'ანგარიშის შექმნა'))} <span>↗</span></button></form>`);
+  openModal(login ? tr('შესვლა') : tr('რეგისტრაცია'), `<div class="account-tabs"><button type="button" data-auth-mode="login" aria-selected="${login}">${escapeHTML(tr('შესვლა'))}</button><button type="button" data-auth-mode="register" aria-selected="${!login}">${escapeHTML(tr('რეგისტრაცია'))}</button></div><form id="auth-form" class="modal-form" data-mode="${login ? 'login' : 'register'}"><label class="field-label">${escapeHTML(tr('ელ. ფოსტა'))}<input name="email" type="email" autocomplete="email" required></label><label class="field-label">${escapeHTML(tr('პაროლი'))}<input name="password" type="password" autocomplete="${login ? 'current-password' : 'new-password'}" minlength="6" required></label><div class="register-fields" ${login ? 'hidden' : ''}><label class="field-label">${escapeHTML(tr('სახელი ან მაღაზიის სახელი'))}<input name="name" ${login ? '' : 'required'}></label><label class="field-label">${escapeHTML(tr('ბიო'))}<textarea name="bio" rows="3" maxlength="500"></textarea></label><fieldset class="payment-options"><legend>${escapeHTML(tr('ანგარიშის ტიპი'))}</legend><label><input type="radio" name="role" value="private" checked> ${escapeHTML(tr('კერძო პირი'))}</label><label><input type="radio" name="role" value="business"> ${escapeHTML(tr('კომპანია / მაღაზია'))}</label></fieldset><div class="business-fields" id="auth-business-fields" hidden><p class="field-hint">${escapeHTML(tr('100 ₾ / თვე · 100 ნივთი · დადასტურებული ბეჯი'))}</p>${['address','instagram','tiktok','facebook','whatsapp','website'].map(key => `<label class="field-label">${escapeHTML(tr(key === 'address' ? 'შოურუმის მისამართი' : `${key}-ის ბმული`))}<input name="${key}" type="${key === 'address' ? 'text' : 'url'}" ${key === 'address' ? '' : `placeholder="https://${key === 'website' ? 'example.ge' : `${key}.com/...`}"`}></label>`).join('')}</div><p class="demo-note">${escapeHTML(tr('კერძო პირს აქვს 3 უფასო განცხადება.'))}</p></div><p class="form-message" id="auth-message" role="status"></p><button class="button button-primary" type="submit">${escapeHTML(tr(login ? 'შესვლა' : 'ანგარიშის შექმნა'))} <span>↗</span></button></form>`);
   const originFields = modalRoot.querySelector('#auth-business-fields');
   if (originFields) {
     const locationFields = document.createElement('div');
@@ -3668,11 +3668,24 @@ document.addEventListener('submit', async event => {
     };
     if (firebaseApi) {
       const submit = form.querySelector('[type="submit"]');
-      if (submit) submit.disabled = true;
+      const originalLabel = submit?.textContent || '';
+      if (submit) {
+        submit.disabled = true;
+        submit.setAttribute('aria-busy', 'true');
+        submit.textContent = form.dataset.mode === 'login' ? 'შესვლა მიმდინარეობს…' : 'ანგარიში იქმნება…';
+      }
       try {
         const user = form.dataset.mode === 'login'
           ? await firebaseApi.signInUser(email, password)
           : await firebaseApi.registerUser(email, password, profile);
+        if (form.dataset.mode === 'login') {
+          try {
+            await firebaseApi.refreshCurrentUser();
+          } catch (error) {
+            console.error('Unable to refresh the signed-in customer session.', error);
+            if (!firebaseApi.getCurrentUser()) throw error;
+          }
+        }
         if (user.banned) throw new Error('ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.');
         users = users.filter(entry => entry.email !== user.email);
         users.push(user);
@@ -3690,9 +3703,29 @@ document.addEventListener('submit', async event => {
         await resumePaymentAfterAuth(paymentResume);
       } catch (error) {
         console.error('Firebase customer authentication failed.', error);
-        if (message) message.textContent = error.message || 'Firebase ანგარიშში შესვლა ვერ მოხერხდა.';
+        const code = String(error?.code || '');
+        const authErrors = {
+          'auth/invalid-email': 'ელფოსტის მისამართი არასწორია.',
+          'auth/invalid-credential': 'ელფოსტა ან პაროლი არასწორია.',
+          'auth/invalid-login-credentials': 'ელფოსტა ან პაროლი არასწორია.',
+          'auth/wrong-password': 'ელფოსტა ან პაროლი არასწორია.',
+          'auth/user-not-found': 'ამ ელფოსტით ანგარიში ვერ მოიძებნა.',
+          'auth/user-disabled': 'ანგარიში დროებით დაბლოკილია. დაუკავშირდი მხარდაჭერას.',
+          'auth/too-many-requests': 'ძალიან ბევრი მცდელობაა. ცოტა ხანში სცადე თავიდან.',
+          'auth/network-request-failed': 'ქსელთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი.',
+          'auth/email-already-in-use': 'ამ ელფოსტით ანგარიში უკვე არსებობს. სცადე შესვლა.',
+          'auth/weak-password': 'პაროლი ძალიან მარტივია. გამოიყენე მინიმუმ 6 სიმბოლო.'
+        };
+        if (message) message.textContent = authErrors[code]
+          || (form.dataset.mode === 'login'
+            ? 'ანგარიშში შესვლა ვერ მოხერხდა. შეამოწმე ელფოსტა და პაროლი.'
+            : 'ანგარიშის შექმნა ვერ მოხერხდა. გადაამოწმე მონაცემები და სცადე თავიდან.');
       } finally {
-        if (submit) submit.disabled = false;
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute('aria-busy');
+          submit.textContent = originalLabel;
+        }
       }
       return;
     }
