@@ -203,7 +203,8 @@ function getServices() {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
   if (!projectId || !clientEmail || !privateKey) {
-    throw new PaymentError(503, 'firebase_admin_not_configured', 'Firebase Admin credentials are not configured.');
+    throw new PaymentError(503, 'firebase_admin_not_configured',
+      'Payment persistence requires FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.');
   }
   let app = getApps().find(item => item.name === '[DEFAULT]');
   if (!app) {
