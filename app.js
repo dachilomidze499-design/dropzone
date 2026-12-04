@@ -616,6 +616,7 @@ function recordTransaction(type, amount, details = {}) {
   saveFinance();
 }
 let activePayment = null;
+let bankPaymentActionInProgress = false;
 let checkoutQueue = [];
 let checkoutBuyer = null;
 let activePromo = null;
@@ -814,7 +815,32 @@ function paymentErrorMessage(error, fallback) {
   if (error instanceof SyntaxError) return 'გადახდის სერვერმა გაუგებარი პასუხი დააბრუნა. სცადე მოგვიანებით.';
   return error?.message || fallback;
 }
-async function requestBankConfirmation(provider, checkoutForm = null) {
+function runBankPaymentAction(action) {
+  if (bankPaymentActionInProgress) return Promise.resolve();
+  bankPaymentActionInProgress = true;
+  return Promise.resolve()
+    .then(action)
+    .finally(() => { bankPaymentActionInProgress = false; });
+}
+function paymentApiResponseDetails(response, body, rawBody) {
+  const detail = body?.message || body?.error || rawBody?.trim() || response.statusText || 'პასუხის ტექსტი არ არის';
+  const code = body?.error ? ` ${body.error}` : '';
+  return `HTTP ${response.status}${code}: ${String(detail).slice(0, 800)}`;
+}
+async function readPaymentApiResponse(response) {
+  const rawBody = await response.text();
+  let body = null;
+  try {
+    body = rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    body = null;
+  }
+  return { body, rawBody };
+}
+function requestBankConfirmation(provider, checkoutForm = null) {
+  return runBankPaymentAction(() => requestBankConfirmationImpl(provider, checkoutForm));
+}
+async function requestBankConfirmationImpl(provider, checkoutForm = null) {
   if (!['tbc', 'bog'].includes(provider) || !activePayment) return;
   const payment = activePayment;
   payment.provider = provider;
@@ -850,7 +876,7 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
   if (message) message.textContent = '';
   try {
     if (payment.type !== 'order') {
-      await completeBankPayment(provider);
+      await completeBankPaymentImpl(provider);
       return;
     }
     const checkoutPayload = bankPaymentPayload(payment);
@@ -870,12 +896,12 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
         intent: 'quote'
       })
     });
-    const result = await response.json();
+    const { body: result, rawBody } = await readPaymentApiResponse(response);
     if (!response.ok || !result?.quoteToken || !result?.breakdown) {
       console.error('Payment quote request failed.', {
         provider,
         status: response.status,
-        code: result?.error || 'invalid_quote_response'
+        body: result || rawBody.slice(0, 800)
       });
       const quoteErrors = {
         authentication_required: 'გადახდის სესიის შექმნა ვერ მოხერხდა. განაახლე გვერდი და სცადე თავიდან.',
@@ -893,6 +919,10 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
         seller_delivery_unavailable: 'არჩეული Seller Delivery ამ ნივთისთვის მიუწვდომელია.',
         invalid_seller_delivery_fee: 'Seller Delivery-ის საფასური ნივთებისთვის განსხვავდება ან არასწორია.'
       };
+      if (!response.ok) {
+        const detail = paymentApiResponseDetails(response, result, rawBody);
+        throw new Error(quoteErrors[result?.error] ? `${quoteErrors[result.error]} (${detail})` : detail);
+      }
       throw new Error(quoteErrors[result?.error] || 'სერვერზე შეკვეთის თანხის გადამოწმება ვერ მოხერხდა.');
     }
     const breakdown = result.breakdown;
@@ -937,7 +967,10 @@ async function requestBankConfirmation(provider, checkoutForm = null) {
     }
   }
 }
-async function completeBankPayment(provider, checkoutForm = null) {
+function completeBankPayment(provider, checkoutForm = null) {
+  return runBankPaymentAction(() => completeBankPaymentImpl(provider, checkoutForm));
+}
+async function completeBankPaymentImpl(provider, checkoutForm = null) {
   if (!['tbc', 'bog'].includes(provider)) return;
   const payment = activePayment;
   if (!payment) return;
@@ -992,12 +1025,16 @@ async function completeBankPayment(provider, checkoutForm = null) {
         ...(payment.type === 'order' ? { intent: 'create', quoteToken: payment.quoteToken } : {})
       })
     });
-    let result;
-    try {
-      result = await response.json();
-    } catch (error) {
-      console.error('Bank payment response was not valid JSON.', { provider, status: response.status, error });
-      throw new Error('გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.');
+    const { body: result, rawBody } = await readPaymentApiResponse(response);
+    if (!result) {
+      console.error('Bank payment response was not valid JSON.', {
+        provider,
+        status: response.status,
+        body: rawBody.slice(0, 800)
+      });
+      throw new Error(response.ok
+        ? 'გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.'
+        : paymentApiResponseDetails(response, null, rawBody));
     }
     if (response.ok && payment.type === 'order' && result?.status === 'SIMULATED'
       && result.sandbox === true && typeof result.orderId === 'string') {
@@ -1008,7 +1045,7 @@ async function completeBankPayment(provider, checkoutForm = null) {
       console.error('Bank payment creation failed.', {
         provider,
         status: response.status,
-        code: result?.error || 'missing_redirect_url'
+        body: result || rawBody.slice(0, 800)
       });
       const errorMessages = {
         authentication_required: 'გადახდის სესიის შექმნა ვერ მოხერხდა. განაახლე გვერდი და სცადე თავიდან.',
@@ -1030,6 +1067,10 @@ async function completeBankPayment(provider, checkoutForm = null) {
         payment_quote_changed: 'შეკვეთის თანხა შეიცვალა. ხელახლა შეამოწმე თანხა.',
         payment_quote_expired: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.'
       };
+      if (!response.ok) {
+        const detail = paymentApiResponseDetails(response, result, rawBody);
+        throw new Error(errorMessages[result?.error] ? `${errorMessages[result.error]} (${detail})` : detail);
+      }
       throw new Error(errorMessages[result?.error] || 'გადახდის დაწყება ვერ მოხერხდა. შეამოწმე მონაცემები ან სცადე მოგვიანებით.');
     }
     payment.redirectUrl = result.redirectUrl;

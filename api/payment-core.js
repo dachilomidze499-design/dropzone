@@ -493,7 +493,7 @@ async function completeSandboxFallback(db, paymentRef, payment) {
     });
     throw sandboxError;
   }
-  return { orderId: payment.id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
+  return { orderId: payment.id, status: 'SIMULATED', mode: 'sandbox', sandbox: true, breakdown: publicBreakdown(payment) };
 }
 
 async function createPayment(provider, req, body) {
@@ -517,7 +517,7 @@ async function createPayment(provider, req, body) {
         throw new PaymentError(409, 'idempotency_conflict', 'This payment request has already been used.');
       }
       if (payment.status === 'SIMULATED') {
-        return { orderId: id, status: 'SIMULATED', sandbox: true, breakdown: publicBreakdown(payment) };
+        return { orderId: id, status: 'SIMULATED', mode: 'sandbox', sandbox: true, breakdown: publicBreakdown(payment) };
       }
       if (payment.redirectUrl) {
         return { orderId: id, redirectUrl: payment.redirectUrl, status: payment.status, breakdown: publicBreakdown(payment) };
@@ -1027,8 +1027,10 @@ function sendJson(res, status, value) {
 function sendError(res, error) {
   const status = error instanceof PaymentError ? error.status : 500;
   const code = error instanceof PaymentError ? error.code : 'payment_request_failed';
-  if (status >= 500) console.error('Payment API failed.', { code, name: error.name });
-  return sendJson(res, status, { ok: false, error: code });
+  const body = { ok: false, error: code };
+  if (error instanceof PaymentError) body.message = error.message;
+  if (status >= 500) console.error('Payment API failed.', { code, name: error.name, message: body.message });
+  return sendJson(res, status, body);
 }
 
 module.exports = {

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  PaymentError,
   calculateCommission,
   calculateDeliveryFee,
   canSandboxComplete,
@@ -11,10 +12,27 @@ const {
   paymentQuoteSecret,
   paymentRequestHash,
   sandboxFallbackEnabled,
+  sendError,
   toCents,
   transitionStatus,
   verifyPaymentQuoteToken
 } = require('./payment-core');
+
+test('payment API errors preserve the server message for client diagnostics', () => {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return body; }
+  };
+  sendError(response, new PaymentError(503, 'firebase_admin_not_configured', 'Firebase Admin credentials are not configured.'));
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.body, {
+    ok: false,
+    error: 'firebase_admin_not_configured',
+    message: 'Firebase Admin credentials are not configured.'
+  });
+});
 
 test('payment money uses integer tetri and commission conserves item price', () => {
   assert.equal(toCents(12.345), 1235);
