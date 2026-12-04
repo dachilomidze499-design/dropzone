@@ -30,8 +30,93 @@ test('payment API errors preserve the server message for client diagnostics', ()
   assert.deepEqual(response.body, {
     ok: false,
     error: 'firebase_admin_not_configured',
+    detail: 'Firebase Admin credentials are not configured.',
     message: 'Firebase Admin credentials are not configured.'
   });
+});
+
+test('unexpected payment errors are normalized and retain structured diagnostics', () => {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return this; }
+  };
+  const originalConsoleError = console.error;
+  const logs = [];
+  console.error = (...args) => { logs.push(args); };
+  try {
+    sendError(response, {
+      code: 'firestore/unavailable',
+      message: 'Firestore initialization failed.',
+      response: { status: 503, data: { reason: 'database unavailable' } }
+    }, { provider: 'tbc', route: '/api/payments/tbc/create' });
+    const emptyErrorResponse = {
+      headers: {},
+      setHeader(name, value) { this.headers[name] = value; },
+      status(statusCode) { this.statusCode = statusCode; return this; },
+      json(body) { this.body = body; return this; }
+    };
+    sendError(emptyErrorResponse, new Error());
+    assert.equal(emptyErrorResponse.body.detail, 'Error was thrown without a message.');
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.equal(response.statusCode, 500);
+  assert.deepEqual(response.body, {
+    ok: false,
+    error: 'payment_request_failed',
+    detail: 'Firestore initialization failed.'
+  });
+  assert.equal(logs[0][1].provider, 'tbc');
+  assert.equal(logs[0][1].code, 'firestore/unavailable');
+  assert.deepEqual(logs[0][1].responseData, { reason: 'database unavailable' });
+  assert.match(logs[0][1].stack, /Firestore initialization failed/);
+  assert.equal(logs[1][1].message, 'Error was thrown without a message.');
+});
+
+test('invalid Firebase service-account JSON is reported as a configuration error', async () => {
+  const keys = [
+    'FIREBASE_SERVICE_ACCOUNT_JSON',
+    'FIREBASE_SERVICE_ACCOUNT',
+    'FIREBASE_PROJECT_ID',
+    'FIREBASE_CLIENT_EMAIL',
+    'FIREBASE_PRIVATE_KEY'
+  ];
+  const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return this; }
+  };
+  const originalConsoleError = console.error;
+  try {
+    keys.forEach(key => { delete process.env[key]; });
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON = '{invalid';
+    console.error = () => {};
+    const handler = require('./payments/tbc/create');
+    await handler({
+      method: 'POST',
+      headers: {},
+      body: {
+        guestCheckout: true,
+        type: 'PRODUCT_PURCHASE',
+        idempotencyKey: 'a4'.repeat(16),
+        buyer: { email: 'buyer@example.ge' },
+        intent: 'quote'
+      }
+    }, response);
+  } finally {
+    console.error = originalConsoleError;
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.error, 'firebase_admin_configuration_invalid');
+  assert.match(response.body.detail, /valid service-account JSON/);
 });
 
 test('payment money uses integer tetri and commission conserves item price', () => {

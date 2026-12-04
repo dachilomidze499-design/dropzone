@@ -9,6 +9,6 @@ module.exports = async function createTbcPayment(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     return sendJson(res, 200, { ok: true, ...(await createPayment('tbc', req, body)) });
   } catch (error) {
-    return sendError(res, error);
+    return sendError(res, error, { provider: 'tbc', route: '/api/payments/tbc/create' });
   }
 };

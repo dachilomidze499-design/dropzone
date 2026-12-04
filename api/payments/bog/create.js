@@ -9,6 +9,6 @@ module.exports = async function createBogPayment(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     return sendJson(res, 200, { ok: true, ...(await createPayment('bog', req, body)) });
   } catch (error) {
-    return sendError(res, error);
+    return sendError(res, error, { provider: 'bog', route: '/api/payments/bog/create' });
   }
 };

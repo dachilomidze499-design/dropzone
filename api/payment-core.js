@@ -27,10 +27,12 @@ const STATUS_TRANSITIONS = {
 };
 
 class PaymentError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details = {}) {
     super(message);
+    this.name = 'PaymentError';
     this.status = status;
     this.code = code;
+    Object.assign(this, details);
   }
 }
 
@@ -198,13 +200,34 @@ function canSandboxComplete(type) {
   return type === 'PRODUCT_PURCHASE' && sandboxFallbackEnabled();
 }
 
+function firebaseServiceAccountFromEnv() {
+  const rawAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()
+    || process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
+  if (!rawAccount) return {};
+  let account;
+  try {
+    account = JSON.parse(rawAccount);
+  } catch {
+    throw new PaymentError(503, 'firebase_admin_configuration_invalid',
+      'FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_SERVICE_ACCOUNT must contain valid service-account JSON.');
+  }
+  if (!account || typeof account !== 'object' || Array.isArray(account)
+    || (account.type && account.type !== 'service_account')) {
+    throw new PaymentError(503, 'firebase_admin_configuration_invalid',
+      'FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_SERVICE_ACCOUNT must contain a service-account credential.');
+  }
+  return account;
+}
+
 function getServices() {
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+  const serviceAccount = firebaseServiceAccountFromEnv();
+  const projectId = process.env.FIREBASE_PROJECT_ID?.trim() || serviceAccount.project_id || serviceAccount.projectId;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim() || serviceAccount.client_email || serviceAccount.clientEmail;
+  const privateKey = (process.env.FIREBASE_PRIVATE_KEY || serviceAccount.private_key || serviceAccount.privateKey)
+    ?.replace(/\\n/g, '\n').trim();
   if (!projectId || !clientEmail || !privateKey) {
     throw new PaymentError(503, 'firebase_admin_not_configured',
-      'Payment persistence requires FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.');
+      'Payment persistence requires FIREBASE_SERVICE_ACCOUNT_JSON, FIREBASE_SERVICE_ACCOUNT, or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.');
   }
   let app = getApps().find(item => item.name === '[DEFAULT]');
   if (!app) {
@@ -328,14 +351,24 @@ async function jsonRequest(url, options) {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
   const text = await response.text();
   let data;
+  let invalidJson = false;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    throw new PaymentError(502, 'provider_invalid_response', 'The payment provider returned an invalid response.');
+    data = { raw: text.slice(0, 4000) };
+    invalidJson = true;
   }
   if (!response.ok) {
-    console.error('Payment provider request failed.', { status: response.status, url });
-    throw new PaymentError(502, 'provider_request_failed', 'The payment provider could not process the request.');
+    throw new PaymentError(502, 'provider_request_failed', 'The payment provider could not process the request.', {
+      responseStatus: response.status,
+      responseData: data
+    });
+  }
+  if (invalidJson) {
+    throw new PaymentError(502, 'provider_invalid_response', 'The payment provider returned an invalid response.', {
+      responseStatus: response.status,
+      responseData: data
+    });
   }
   return data;
 }
@@ -481,7 +514,8 @@ async function recordSandboxOrder(db, paymentRef, payment) {
 async function completeSandboxFallback(db, paymentRef, payment) {
   try {
     await recordSandboxOrder(db, paymentRef, payment);
-  } catch (sandboxError) {
+  } catch (thrown) {
+    const sandboxError = normalizeThrownValue(thrown);
     await db.runTransaction(async transaction => {
       const snapshot = await transaction.get(paymentRef);
       if (!snapshot.exists || !['PENDING', 'PROCESSING'].includes(snapshot.data().status)) return;
@@ -705,11 +739,17 @@ async function createPayment(provider, req, body) {
   let providerSession;
   try {
     providerSession = await bankCreate(provider, payment, req);
-  } catch (error) {
+  } catch (thrown) {
+    const error = normalizeThrownValue(thrown);
     if (canSandboxComplete(type)) {
       console.warn('Bank payment failed; recording a non-charging sandbox order.', {
         provider,
-        code: error.code || 'provider_error'
+        error,
+        message: error.message,
+        code: error.code || 'provider_error',
+        responseStatus: error.responseStatus ?? error.response?.status,
+        responseData: error.responseData ?? error.response?.data,
+        stack: error.stack
       });
       return completeSandboxFallback(db, paymentRef, payment);
     }
@@ -1025,13 +1065,67 @@ function sendJson(res, status, value) {
   return res.status(status).json(value);
 }
 
-function sendError(res, error) {
-  const status = error instanceof PaymentError ? error.status : 500;
-  const code = error instanceof PaymentError ? error.code : 'payment_request_failed';
-  const body = { ok: false, error: code };
-  if (error instanceof PaymentError) body.message = error.message;
-  if (status >= 500) console.error('Payment API failed.', { code, name: error.name, message: body.message });
-  return sendJson(res, status, body);
+function normalizeThrownValue(value) {
+  if (value instanceof Error && typeof value.message === 'string' && value.message.trim()) return value;
+  let detail = '';
+  if (value instanceof Error) {
+    detail = `${value.name || 'Error'} was thrown without a message.`;
+  } else if (typeof value === 'string') {
+    detail = value;
+  } else if (value === undefined || value === null) {
+    detail = `${String(value)} was thrown without a message.`;
+  } else if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' || typeof value === 'symbol') {
+    detail = String(value);
+  } else if (value && typeof value === 'object') {
+    if (typeof value.message === 'string' && value.message.trim()) {
+      detail = value.message;
+    } else {
+      try {
+        detail = JSON.stringify(value);
+      } catch {
+        detail = '';
+      }
+    }
+  }
+  if (!detail) detail = `A ${typeof value} value was thrown without a message.`;
+  const normalized = new Error(detail);
+  if (value instanceof Error) {
+    normalized.name = value.name || 'Error';
+    if (value.stack) normalized.stack = value.stack;
+  }
+  if (value && typeof value === 'object') {
+    if (value.code !== undefined) normalized.code = String(value.code);
+    if (value.responseData !== undefined) normalized.responseData = value.responseData;
+    else if (value.response?.data !== undefined) normalized.responseData = value.response.data;
+    if (value.responseStatus !== undefined) normalized.responseStatus = value.responseStatus;
+    else if (value.response?.status !== undefined) normalized.responseStatus = value.response.status;
+  }
+  return normalized;
+}
+
+function sendError(res, thrown, context = {}) {
+  const error = normalizeThrownValue(thrown);
+  const isPaymentError = error instanceof PaymentError;
+  const status = isPaymentError ? error.status : 500;
+  const code = isPaymentError ? error.code : 'payment_request_failed';
+  const detail = error.message;
+  if (status >= 500) {
+    console.error('Payment API failed.', {
+      ...context,
+      error,
+      message: detail,
+      code: error.code || code,
+      responseStatus: error.responseStatus ?? error.response?.status,
+      responseData: error.responseData ?? error.response?.data,
+      stack: error.stack
+    });
+  }
+  return sendJson(res, status, {
+    ok: false,
+    error: code,
+    detail,
+    ...(isPaymentError ? { message: detail } : {})
+  });
 }
 
 module.exports = {

@@ -823,7 +823,7 @@ function runBankPaymentAction(action) {
     .finally(() => { bankPaymentActionInProgress = false; });
 }
 function paymentApiResponseDetails(response, body, rawBody) {
-  const detail = body?.message || body?.error || rawBody?.trim() || response.statusText || 'პასუხის ტექსტი არ არის';
+  const detail = body?.message || body?.detail || body?.error || rawBody?.trim() || response.statusText || 'პასუხის ტექსტი არ არის';
   const code = body?.error ? ` ${body.error}` : '';
   return `HTTP ${response.status}${code}: ${String(detail).slice(0, 800)}`;
 }
