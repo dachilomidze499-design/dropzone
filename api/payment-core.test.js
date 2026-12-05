@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   PaymentError,
+  applyVerifiedPayment,
   bankAmountCents,
+  bankCurrency,
   bankEndpoints,
   calculateCommission,
   calculateDeliveryFee,
@@ -254,7 +256,7 @@ test('guest checkout identity is limited to order-specific, high-entropy product
 
 test('payment mode and sandbox endpoints must be explicit, while production uses bank production endpoints', () => {
   const original = Object.fromEntries([
-    'VERCEL_ENV', 'PAYMENT_MODE',
+    'VERCEL_ENV', 'NODE_ENV', 'PAYMENT_MODE',
     'TBC_SANDBOX_API_BASE_URL', 'TBC_PRODUCTION_API_BASE_URL',
     'BOG_SANDBOX_API_BASE_URL', 'BOG_SANDBOX_TOKEN_URL',
     'BOG_PRODUCTION_API_BASE_URL', 'BOG_PRODUCTION_TOKEN_URL',
@@ -310,6 +312,9 @@ test('payment mode and sandbox endpoints must be explicit, while production uses
     assert.equal(paymentCredentialState('bog'), 'configured');
     process.env.VERCEL_ENV = 'production';
     process.env.PAYMENT_MODE = 'sandbox';
+    assert.throws(() => paymentMode(), { code: 'payment_mode_invalid' });
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = 'production';
     assert.throws(() => paymentMode(), { code: 'payment_mode_invalid' });
   } finally {
     for (const [key, value] of Object.entries(original)) {
@@ -371,12 +376,24 @@ test('payment quote signing requires the configured callback secret', () => {
 test('bank statuses map only final provider confirmation to success', () => {
   assert.equal(normalizeBankStatus('tbc', { status: 'Succeeded' }), 'SUCCEEDED');
   assert.equal(normalizeBankStatus('tbc', { status: 'Created' }), 'PROCESSING');
+  assert.equal(normalizeBankStatus('tbc', { status: 'InsufficientFunds' }), 'FAILED');
+  assert.equal(normalizeBankStatus('bog', { order_status: { key: 'declined' } }), 'FAILED');
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'completed' } }), 'SUCCEEDED');
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'rejected' } }), 'FAILED');
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'refunded' } }), 'REFUNDED');
   assert.equal(normalizeBankStatus('tbc', { status: 'UserCancelled' }), 'CANCELLED');
   assert.equal(bankAmountCents('tbc', { amount: { currency: 'GEL', total: 12.34 } }), 1234);
   assert.equal(bankAmountCents('bog', { purchase_units: { request_amount: 12.34, transfer_amount: 11.5 } }), 1234);
+  assert.equal(bankCurrency('tbc', { amount: { currency: 'gel' } }), 'GEL');
+  assert.equal(bankCurrency('bog', { purchase_units: { currency: 'GEL' } }), 'GEL');
+});
+
+test('a successful bank status in a non-GEL currency cannot settle a payment', async () => {
+  await assert.rejects(applyVerifiedPayment(null, null, 'tbc', {
+    status: 'Succeeded',
+    payId: 'provider-payment-1',
+    amount: { currency: 'USD', total: 12.34 }
+  }), { code: 'payment_currency_mismatch' });
 });
 
 test('checkout quotes are signed, request-bound, and reject changed server totals', () => {

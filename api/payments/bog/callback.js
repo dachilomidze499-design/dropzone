@@ -9,7 +9,7 @@ module.exports = async function bogPaymentCallback(req, res) {
     await callback('bog', req);
     return sendJson(res, 200, { ok: true });
   } catch (error) {
-    return sendError(res, error);
+    return sendError(res, error, { provider: 'bog', route: '/api/payments/bog/callback' });
   }
 };
 

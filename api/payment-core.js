@@ -206,7 +206,8 @@ function paymentMode() {
   if (!['sandbox', 'production'].includes(mode)) {
     throw new PaymentError(503, 'payment_mode_not_configured', 'PAYMENT_MODE must be explicitly set to sandbox or production.');
   }
-  if (process.env.VERCEL_ENV === 'production' && mode !== 'production') {
+  if ((process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production')
+    && mode !== 'production') {
     throw new PaymentError(503, 'payment_mode_invalid', 'Production deployments must use production payment mode.');
   }
   return mode;
@@ -856,9 +857,17 @@ function normalizeBankStatus(provider, record) {
   const value = String(rawStatus || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (['succeeded', 'completed'].includes(value)) return 'SUCCEEDED';
   if (['cancelled', 'canceled', 'user_cancelled', 'user_canceled', 'usercancelled', 'usercanceled'].includes(value)) return 'CANCELLED';
-  if (['failed', 'rejected', 'expired'].includes(value)) return 'FAILED';
+  if (['failed', 'rejected', 'declined', 'expired', 'insufficient_funds', 'insufficientfunds',
+    'insufficient_balance', 'insufficientbalance', 'not_authorized', 'notauthorized'].includes(value)) return 'FAILED';
   if (['returned', 'refunded', 'refunded_partially', 'partialreturned'].includes(value)) return 'REFUNDED';
   return 'PROCESSING';
+}
+
+function bankCurrency(provider, record) {
+  if (provider === 'tbc') {
+    return String(record.confirmedAmount?.currency || record.amount?.currency || record.currency || '').toUpperCase();
+  }
+  return String(record.purchase_units?.currency || record.currency || '').toUpperCase();
 }
 
 function bankAmountCents(provider, record) {
@@ -878,6 +887,9 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
   const bankAmount = bankAmountCents(provider, providerRecord);
   const bankPaymentId = String(providerRecord.payId || providerRecord.order_id || providerRecord.id || '');
   if (!bankPaymentId) throw new PaymentError(502, 'provider_invalid_response', 'Bank payment identifier is missing.');
+  if (nextStatus === 'SUCCEEDED' && bankCurrency(provider, providerRecord) !== 'GEL') {
+    throw new PaymentError(409, 'payment_currency_mismatch', 'Confirmed payment currency does not match GEL.');
+  }
   await db.runTransaction(async transaction => {
     const snapshot = await transaction.get(paymentRef);
     if (!snapshot.exists) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
@@ -1245,6 +1257,7 @@ module.exports = {
   PaymentError,
   applyVerifiedPayment,
   bankAmountCents,
+  bankCurrency,
   bankEndpoints,
   callback,
   calculateCommission,
