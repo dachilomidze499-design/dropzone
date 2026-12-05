@@ -2,16 +2,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   PaymentError,
+  bankAmountCents,
+  bankEndpoints,
   calculateCommission,
   calculateDeliveryFee,
-  canSandboxComplete,
   createPaymentQuoteToken,
   guestPaymentIdentity,
   normalizeBankStatus,
   paymentCredentialState,
+  paymentMode,
   paymentQuoteSecret,
   paymentRequestHash,
-  sandboxFallbackEnabled,
   sendError,
   toCents,
   transitionStatus,
@@ -75,6 +76,28 @@ test('unexpected payment errors are normalized and retain structured diagnostics
   assert.equal(logs[1][1].message, 'Error was thrown without a message.');
 });
 
+test('Firebase service outages return an actionable response without exposing provider details', () => {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return body; }
+  };
+  const originalConsoleError = console.error;
+  console.error = () => {};
+  try {
+    sendError(response, Object.assign(new Error('Firestore connection failed.'), {
+      code: 'firestore/unavailable'
+    }));
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.error, 'firebase_admin_unavailable');
+  assert.match(response.body.detail, /Firestore database availability/);
+  assert.doesNotMatch(response.body.detail, /private.key|secret/i);
+});
+
 test('invalid Firebase service-account JSON is reported as a configuration error', async () => {
   const keys = [
     'FIREBASE_SERVICE_ACCOUNT_JSON',
@@ -119,6 +142,50 @@ test('invalid Firebase service-account JSON is reported as a configuration error
   assert.match(response.body.detail, /valid service-account JSON/);
 });
 
+test('malformed Firebase Admin private keys are reported without exposing their value', async () => {
+  const keys = [
+    'FIREBASE_SERVICE_ACCOUNT_JSON',
+    'FIREBASE_SERVICE_ACCOUNT',
+    'FIREBASE_PROJECT_ID',
+    'FIREBASE_CLIENT_EMAIL',
+    'FIREBASE_PRIVATE_KEY'
+  ];
+  const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return this; }
+  };
+  try {
+    keys.forEach(key => { delete process.env[key]; });
+    process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
+    process.env.FIREBASE_CLIENT_EMAIL = 'admin@dropzone-test.iam.gserviceaccount.com';
+    process.env.FIREBASE_PRIVATE_KEY = 'not-a-private-key';
+    const handler = require('./payments/tbc/create');
+    await handler({
+      method: 'POST',
+      headers: {},
+      body: {
+        guestCheckout: true,
+        type: 'PRODUCT_PURCHASE',
+        idempotencyKey: 'a4'.repeat(16),
+        buyer: { email: 'buyer@example.ge' },
+        intent: 'quote'
+      }
+    }, response);
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.error, 'firebase_admin_configuration_invalid');
+  assert.match(response.body.detail, /FIREBASE_PRIVATE_KEY/);
+  assert.doesNotMatch(response.body.detail, /not-a-private-key/);
+});
+
 test('payment money uses integer tetri and commission conserves item price', () => {
   assert.equal(toCents(12.345), 1235);
   const amounts = calculateCommission(1001, 12.5);
@@ -150,11 +217,11 @@ test('delivery fees use server rates and enforce the seller delivery cap', () =>
 
 test('payment state machine rejects processing regressions and finalized retries', () => {
   assert.equal(transitionStatus('PENDING', 'PROCESSING'), true);
-  assert.equal(transitionStatus('PROCESSING', 'SIMULATED'), true);
+  assert.equal(transitionStatus('PROCESSING', 'CANCELLED'), true);
   assert.equal(transitionStatus('SUCCEEDED', 'SUCCEEDED'), false);
   assert.throws(() => transitionStatus('SUCCEEDED', 'PROCESSING'), { code: 'invalid_payment_transition' });
   assert.throws(() => transitionStatus('FAILED', 'SUCCEEDED'), { code: 'invalid_payment_transition' });
-  assert.throws(() => transitionStatus('SIMULATED', 'SUCCEEDED'), { code: 'invalid_payment_transition' });
+  assert.throws(() => transitionStatus('CANCELLED', 'SUCCEEDED'), { code: 'invalid_payment_transition' });
 });
 
 test('guest checkout identity is limited to order-specific, high-entropy product requests', () => {
@@ -185,17 +252,25 @@ test('guest checkout identity is limited to order-specific, high-entropy product
   }), { code: 'invalid_guest_checkout' });
 });
 
-test('sandbox fallback is unavailable in production and distinguishes missing from partial bank credentials', () => {
+test('payment mode and sandbox endpoints must be explicit, while production uses bank production endpoints', () => {
   const original = Object.fromEntries([
-    'NODE_ENV', 'VERCEL_ENV', 'PAYMENT_SANDBOX_MODE',
+    'VERCEL_ENV', 'PAYMENT_MODE',
+    'TBC_SANDBOX_API_BASE_URL', 'TBC_PRODUCTION_API_BASE_URL',
+    'BOG_SANDBOX_API_BASE_URL', 'BOG_SANDBOX_TOKEN_URL',
+    'BOG_PRODUCTION_API_BASE_URL', 'BOG_PRODUCTION_TOKEN_URL',
     'TBC_CLIENT_ID', 'TBC_CLIENT_SECRET', 'TBC_API_KEY',
     'TBC_PAY_CLIENT_ID', 'TBC_PAY_CLIENT_SECRET',
     'BOG_CLIENT_ID', 'BOG_CLIENT_SECRET', 'BOG_PAY_CLIENT_ID', 'BOG_PAY_CLIENT_SECRET'
   ].map(key => [key, process.env[key]]));
   try {
-    delete process.env.NODE_ENV;
     delete process.env.VERCEL_ENV;
-    delete process.env.PAYMENT_SANDBOX_MODE;
+    delete process.env.PAYMENT_MODE;
+    delete process.env.TBC_SANDBOX_API_BASE_URL;
+    delete process.env.TBC_PRODUCTION_API_BASE_URL;
+    delete process.env.BOG_SANDBOX_API_BASE_URL;
+    delete process.env.BOG_SANDBOX_TOKEN_URL;
+    delete process.env.BOG_PRODUCTION_API_BASE_URL;
+    delete process.env.BOG_PRODUCTION_TOKEN_URL;
     delete process.env.TBC_CLIENT_ID;
     delete process.env.TBC_CLIENT_SECRET;
     delete process.env.TBC_API_KEY;
@@ -205,9 +280,25 @@ test('sandbox fallback is unavailable in production and distinguishes missing fr
     delete process.env.BOG_CLIENT_SECRET;
     delete process.env.BOG_PAY_CLIENT_ID;
     delete process.env.BOG_PAY_CLIENT_SECRET;
-    assert.equal(sandboxFallbackEnabled(), true);
-    assert.equal(canSandboxComplete('PRODUCT_PURCHASE'), true);
-    assert.equal(canSandboxComplete('STATUS_UPGRADE'), false);
+    assert.throws(() => paymentMode(), { code: 'payment_mode_not_configured' });
+    process.env.PAYMENT_MODE = 'sandbox';
+    assert.throws(() => bankEndpoints('tbc'), { code: 'payment_endpoint_not_configured' });
+    process.env.TBC_SANDBOX_API_BASE_URL = 'https://sandbox.example.test/tpay';
+    process.env.BOG_SANDBOX_API_BASE_URL = 'https://sandbox.example.test/payments/v1';
+    process.env.BOG_SANDBOX_TOKEN_URL = 'https://sandbox.example.test/oauth/token';
+    assert.deepEqual(bankEndpoints('tbc'), { api: 'https://sandbox.example.test/tpay' });
+    assert.deepEqual(bankEndpoints('bog'), {
+      api: 'https://sandbox.example.test/payments/v1',
+      token: 'https://sandbox.example.test/oauth/token'
+    });
+    process.env.TBC_SANDBOX_API_BASE_URL = 'http://insecure.example.test/tpay';
+    assert.throws(() => bankEndpoints('tbc'), { code: 'payment_endpoint_invalid' });
+    process.env.PAYMENT_MODE = 'production';
+    assert.deepEqual(bankEndpoints('tbc'), { api: 'https://api.tbcbank.ge/v1/tpay' });
+    assert.deepEqual(bankEndpoints('bog'), {
+      api: 'https://api.bog.ge/payments/v1',
+      token: 'https://oauth2.bog.ge/auth/realms/bog/protocol/openid-connect/token'
+    });
     assert.equal(paymentCredentialState('tbc'), 'missing');
     process.env.TBC_PAY_CLIENT_ID = 'configured';
     assert.equal(paymentCredentialState('tbc'), 'partial');
@@ -217,17 +308,9 @@ test('sandbox fallback is unavailable in production and distinguishes missing fr
     process.env.BOG_PAY_CLIENT_ID = 'configured';
     process.env.BOG_PAY_CLIENT_SECRET = 'configured';
     assert.equal(paymentCredentialState('bog'), 'configured');
-    delete process.env.TBC_PAY_CLIENT_ID;
-    delete process.env.TBC_PAY_CLIENT_SECRET;
-    process.env.NODE_ENV = 'production';
-    assert.equal(sandboxFallbackEnabled(), false);
-    assert.equal(canSandboxComplete('PRODUCT_PURCHASE'), false);
-    process.env.NODE_ENV = 'test';
     process.env.VERCEL_ENV = 'production';
-    assert.equal(sandboxFallbackEnabled(), false);
-    delete process.env.VERCEL_ENV;
-    process.env.PAYMENT_SANDBOX_MODE = 'FALSE';
-    assert.equal(sandboxFallbackEnabled(), false);
+    process.env.PAYMENT_MODE = 'sandbox';
+    assert.throws(() => paymentMode(), { code: 'payment_mode_invalid' });
   } finally {
     for (const [key, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[key];
@@ -236,21 +319,47 @@ test('sandbox fallback is unavailable in production and distinguishes missing fr
   }
 });
 
-test('sandbox quotes use a stable server-derived key when the callback secret is absent', () => {
+test('redacted provider diagnostics retain useful response detail without logging secrets or card fields', () => {
+  const response = {
+    headers: {},
+    setHeader(name, value) { this.headers[name] = value; },
+    status(statusCode) { this.statusCode = statusCode; return this; },
+    json(body) { this.body = body; return body; }
+  };
+  const originalConsoleError = console.error;
+  const logs = [];
+  console.error = (...args) => { logs.push(args); };
+  try {
+    sendError(response, Object.assign(new Error('Payment failed.'), {
+      code: 'provider_request_failed',
+      responseData: {
+        reason: 'insufficient funds',
+        access_token: 'token-value',
+        card: { number: '4111111111111111', cvv: '123' }
+      }
+    }));
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.equal(response.body.detail, 'Payment failed.');
+  assert.deepEqual(logs[0][1].responseData, {
+    reason: 'insufficient funds',
+    access_token: '[REDACTED]',
+    card: '[REDACTED]'
+  });
+  assert.equal(JSON.stringify(logs[0]).includes('4111111111111111'), false);
+  assert.equal(JSON.stringify(logs[0]).includes('token-value'), false);
+});
+
+test('payment quote signing requires the configured callback secret', () => {
   const original = Object.fromEntries([
-    'NODE_ENV', 'VERCEL_ENV', 'PAYMENT_SANDBOX_MODE', 'PAYMENT_CALLBACK_SECRET',
-    'FIREBASE_PROJECT_ID', 'FIREBASE_PRIVATE_KEY'
+    'PAYMENT_CALLBACK_SECRET'
   ].map(key => [key, process.env[key]]));
   try {
-    process.env.NODE_ENV = 'test';
-    delete process.env.VERCEL_ENV;
-    delete process.env.PAYMENT_SANDBOX_MODE;
     delete process.env.PAYMENT_CALLBACK_SECRET;
-    process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
-    process.env.FIREBASE_PRIVATE_KEY = 'test-service-private-key';
-    assert.equal(paymentQuoteSecret(), paymentQuoteSecret());
-    process.env.NODE_ENV = 'production';
     assert.throws(() => paymentQuoteSecret(), { code: 'payment_provider_not_configured' });
+    process.env.PAYMENT_CALLBACK_SECRET = 'unit-test-secret';
+    assert.equal(paymentQuoteSecret(), 'unit-test-secret');
   } finally {
     for (const [key, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[key];
@@ -265,6 +374,9 @@ test('bank statuses map only final provider confirmation to success', () => {
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'completed' } }), 'SUCCEEDED');
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'rejected' } }), 'FAILED');
   assert.equal(normalizeBankStatus('bog', { order_status: { key: 'refunded' } }), 'REFUNDED');
+  assert.equal(normalizeBankStatus('tbc', { status: 'UserCancelled' }), 'CANCELLED');
+  assert.equal(bankAmountCents('tbc', { amount: { currency: 'GEL', total: 12.34 } }), 1234);
+  assert.equal(bankAmountCents('bog', { purchase_units: { request_amount: 12.34, transfer_amount: 11.5 } }), 1234);
 });
 
 test('checkout quotes are signed, request-bound, and reject changed server totals', () => {

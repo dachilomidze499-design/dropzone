@@ -10,8 +10,8 @@
   const successReturn = location.pathname.endsWith('/success');
   const messages = {
     SUCCEEDED: 'გადახდა ბანკის სერვერზე დადასტურდა.',
-    SIMULATED: 'სატესტო გადახდა სერვერზე დასრულდა; რეალური თანხა არ ჩამოჭრილა.',
-    FAILED: 'ბანკმა გადახდა უარყო ან მისი ვადა ამოიწურა.',
+    FAILED: 'ბანკმა გადახდა უარყო ან მისი ვადა ამოიწურა. ნივთი გაყიდულად არ მოინიშნა.',
+    CANCELLED: 'გადახდა გაუქმდა. თანხა არ დადასტურებულა და ნივთი გაყიდულად არ მოინიშნა.',
     REFUNDED: 'გადახდა დაბრუნებულია.',
     PROCESSING: 'გადახდა ჯერ მუშავდება. ეს გვერდი სტატუსს პერიოდულად გადაამოწმებს.'
   };
@@ -98,18 +98,14 @@
       statusElement.textContent = messages[status] || messages.PROCESSING;
       showBreakdown(result);
       if (orderIdElement) orderIdElement.textContent = result.orderId || orderId;
-      if (status === 'SUCCEEDED' || status === 'SIMULATED') {
+      if (status === 'SUCCEEDED') {
         if (successElement) successElement.hidden = false;
         if (successMessageElement) {
-          successMessageElement.textContent = status === 'SIMULATED'
-            ? 'სატესტო რეჟიმი — რეალური თანხა არ ჩამოჭრილა.'
-            : 'ბანკის გადახდა სერვერზე დადასტურდა.';
+          successMessageElement.textContent = 'ბანკის გადახდა სერვერზე დადასტურდა.';
         }
         statusElement.hidden = true;
         if (orderReferenceElement) orderReferenceElement.hidden = false;
-        helpElement.textContent = status === 'SIMULATED'
-          ? 'სატესტო შეკვეთა Admin Panel-ში გამოჩნდება; ნივთი არ მოინიშნა გაყიდულად და გამყიდველის ბალანსი არ შეცვლილა.'
-          : 'შეკვეთა დადასტურებულია. შეკვეთის დეტალები შენს ანგარიშში შეგიძლია ნახო.';
+        helpElement.textContent = 'შეკვეთა დადასტურებულია. შეკვეთის დეტალები შენს ანგარიშში შეგიძლია ნახო.';
         try {
           window.localStorage?.setItem('dz-cart', '[]');
         } catch (error) {
@@ -118,7 +114,9 @@
         return;
       }
       if (status !== 'PROCESSING') {
-        helpElement.textContent = 'თუ თანხა ჩამოგეჭრა, მხარდაჭერას მიაწოდე შეკვეთის კოდი.';
+        helpElement.textContent = status === 'FAILED' || status === 'CANCELLED'
+          ? 'შეგიძლია შეკვეთის გაფორმება თავიდან სცადო. თუ თანხა ჩამოგეჭრა, მხარდაჭერას მიაწოდე შეკვეთის კოდი.'
+          : 'თუ თანხა ჩამოგეჭრა, მხარდაჭერას მიაწოდე შეკვეთის კოდი.';
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 2000));

@@ -9,7 +9,7 @@ module.exports = async function tbcPaymentCallback(req, res) {
     await callback('tbc', req);
     return sendJson(res, 200, { ok: true });
   } catch (error) {
-    return sendError(res, error);
+    return sendError(res, error, { provider: 'tbc', route: '/api/payments/tbc/callback' });
   }
 };
 

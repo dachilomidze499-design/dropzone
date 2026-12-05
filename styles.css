@@ -252,9 +252,20 @@ body { font-variant-emoji: text; }
 .product-card-actions { display: flex; align-items: center; gap: 9px; margin-top: 9px; }
 .product-card-actions .button-primary { flex: 1; min-width: 0; margin-top: 0; }
 .payment-provider-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 14px; }
-.payment-provider-options .button { width: 100%; min-width: 0; padding-inline: 8px; border: 1px solid #C9B8AA; background: #F4EFE6; color: #29211D; font-size: 9px; line-height: 1.35; text-align: center; white-space: normal; }
-.payment-provider-options .button:hover,.payment-provider-options .button:focus-visible { border-color: #C85A32; background: #C85A32; color: #fff; }
-.payment-provider-options .button:active { background: #A84626; color: #fff; }
+.payment-provider-options .button { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #C9B8AA; background: #F4EFE6; color: #29211D; font-size: 9px; line-height: 1.35; text-align: left; white-space: normal; }
+.payment-provider-options .button:hover,.payment-provider-options .button:focus-visible { border-color: #807267; background: #FBF8F2; color: #29211D; }
+.payment-provider-options .button:active { background: #E8DED2; color: #29211D; }
+.payment-provider-options .button:disabled { cursor: wait; opacity: .7; }
+.payment-bank-button { display: flex; min-height: 54px; align-items: center; justify-content: flex-start; gap: 10px; }
+.payment-bank-mark { display: inline-grid; width: 42px; height: 32px; flex: 0 0 42px; place-items: center; border: 1px solid #E1D4C8; border-radius: 7px; background: #FBF8F2; font: 800 10px/1 var(--font); letter-spacing: -.3px; }
+.payment-bank-mark-tbc { color: #1683A8; }
+.payment-bank-mark-bog { color: #BD4B2A; }
+.payment-bank-label { display: grid; min-width: 0; gap: 3px; }
+.payment-bank-label strong { font-size: 9px; }
+.payment-bank-label small { color: #77695F; font-size: 8px; }
+.checkout-payment-option { display: flex; min-height: 42px; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid #E1D4C8; border-radius: 7px; background: #FBF8F2; color: #29211D; cursor: pointer; }
+.checkout-payment-option.is-selected { border-color: #C85A32; }
+.checkout-payment-option .payment-bank-mark { width: 38px; height: 28px; flex-basis: 38px; font-size: 9px; }
 .payment-auth-status { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0; padding:9px 11px; border:1px solid #E1D4C8; background:#FBF8F2; color:#5F5148; font-size:9px; }
 .payment-auth-status strong { overflow-wrap:anywhere; color:#29211D; font-size:9px; font-weight:700; text-align:right; }
 .payment-signin-prompt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid #E1D4C8; background: #FBF8F2; color: #29211D; }

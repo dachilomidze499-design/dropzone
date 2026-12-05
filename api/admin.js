@@ -45,6 +45,15 @@ function getPinConfig() {
   return { pin, sessionSecret };
 }
 
+function firebaseAdminFailure(error) {
+  const code = error instanceof Error ? String(error.code || '').toLowerCase() : '';
+  if (!/^(?:(firestore|storage|app)\/)?(unavailable|deadline-exceeded|permission-denied|not-found|failed-precondition|no-app|invalid-app-options|4|5|7|9|14|16)$/.test(code)) {
+    return error;
+  }
+  return new AdminApiError(503, 'firebase_admin_unavailable',
+    'Firebase Admin/Firestore სერვისი მიუწვდომელია. შეამოწმე Firebase პროექტი, ჩართული Firestore ბაზა და Service Account-ის წვდომები.');
+}
+
 function getFirebaseServices() {
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
@@ -802,14 +811,16 @@ module.exports = async function adminApi(req, res) {
     const result = await executeAction(String(body.action || ''), body, testMode);
     return res.status(200).json({ ok: true, result });
   } catch (error) {
-    const status = error instanceof AdminApiError ? error.status : 500;
-    const code = error instanceof AdminApiError ? error.code : 'admin_api_failed';
-    const message = error instanceof AdminApiError ? error.message : 'ადმინისტრაციული მოთხოვნა ვერ შესრულდა.';
+    const failure = firebaseAdminFailure(error);
+    const status = failure instanceof AdminApiError ? failure.status : 500;
+    const code = failure instanceof AdminApiError ? failure.code : 'admin_api_failed';
+    const message = failure instanceof AdminApiError ? failure.message : 'ადმინისტრაციული მოთხოვნა ვერ შესრულდა.';
     if (status >= 500) {
       console.error('Admin API failed.', {
         status,
         code,
-        name: error instanceof Error ? error.name : 'UnknownError'
+        name: error instanceof Error ? error.name : 'UnknownError',
+        firebaseCode: error instanceof Error ? error.code : undefined
       });
     }
     return res.status(status).json({ ok: false, error: code, message });

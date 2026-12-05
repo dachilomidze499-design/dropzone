@@ -1,6 +1,7 @@
 const {
   createHash,
   createHmac,
+  createPrivateKey,
   createPublicKey,
   randomUUID,
   timingSafeEqual,
@@ -9,18 +10,20 @@ const {
 const { cert, getApps, initializeApp } = require('firebase-admin/app');
 const { FieldValue, getFirestore, Timestamp } = require('firebase-admin/firestore');
 
-const TBC_API = 'https://api.tbcbank.ge/v1/tpay';
-const BOG_API = 'https://api.bog.ge/payments/v1';
-const BOG_TOKEN_URL = 'https://oauth2.bog.ge/auth/realms/bog/protocol/openid-connect/token';
+const PRODUCTION_ENDPOINTS = {
+  tbcApi: 'https://api.tbcbank.ge/v1/tpay',
+  bogApi: 'https://api.bog.ge/payments/v1',
+  bogToken: 'https://oauth2.bog.ge/auth/realms/bog/protocol/openid-connect/token'
+};
 const DEFAULT_DELIVERY = { baseFee: 2, perKmRate: 0.5, fallbackRate: 5, sellerFeeCap: 10 };
 const DEFAULT_STATUS_PRICES = { vip: 3, vipplus: 7, premium: 15 };
 const DEFAULT_PLAN_PRICES = { five: 5, unlimited: 30, business: 100 };
 const DEFAULT_BOOST_DURATIONS = { vip: 3, vipplus: 7, premium: 14 };
 const DEFAULT_STATUS_DURATIONS = { vip: 30, vipplus: 30, premium: 30 };
-const FINAL_STATUSES = new Set(['SUCCEEDED', 'FAILED', 'REFUNDED', 'SIMULATED']);
+const FINAL_STATUSES = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED', 'REFUNDED']);
 const STATUS_TRANSITIONS = {
   PENDING: new Set(['PROCESSING', 'FAILED']),
-  PROCESSING: new Set(['SUCCEEDED', 'FAILED', 'REFUNDED', 'SIMULATED']),
+  PROCESSING: new Set(['SUCCEEDED', 'FAILED', 'CANCELLED', 'REFUNDED']),
   SUCCEEDED: new Set(['REFUNDED']),
   FAILED: new Set(),
   REFUNDED: new Set()
@@ -141,17 +144,6 @@ function requiredEnv(name) {
 }
 
 function paymentQuoteSecret() {
-  const configured = process.env.PAYMENT_CALLBACK_SECRET?.trim();
-  if (configured) return configured;
-  if (sandboxFallbackEnabled()) {
-    const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
-    if (projectId && privateKey) {
-      return createHash('sha256')
-        .update(`dropzone-payment-quote-sandbox\0${projectId}\0${privateKey}`)
-        .digest('hex');
-    }
-  }
   return requiredEnv('PAYMENT_CALLBACK_SECRET');
 }
 
@@ -166,6 +158,26 @@ const PAYMENT_CREDENTIAL_ALIASES = {
     clientSecret: ['BOG_CLIENT_SECRET', 'BOG_PAY_CLIENT_SECRET']
   }
 };
+const SENSITIVE_FIELD = /authorization|access.?token|client.?secret|api.?key|password|secret|card|pan|cvv|cvc|security.?code|private.?key/i;
+
+function redactSensitiveData(value) {
+  if (Array.isArray(value)) return value.map(redactSensitiveData);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key,
+      SENSITIVE_FIELD.test(key) ? '[REDACTED]' : redactSensitiveData(item)
+    ]));
+  }
+  if (typeof value === 'string') return redactSensitiveText(value);
+  return value;
+}
+
+function redactSensitiveText(value) {
+  return String(value || '').replace(
+    /((?:authorization|access[_ -]?token|client[_ -]?secret|api[_ -]?key|password|secret|card(?:[_ -]?(?:number|holder))?|pan|cvv|cvc|security[_ -]?code|private[_ -]?key)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi,
+    '$1[REDACTED]'
+  ).replace(/((?:["']?card["']?)\s*:\s*)\{[^}]*\}/gi, '$1[REDACTED]');
+}
 
 function providerCredential(provider, name) {
   const aliases = PAYMENT_CREDENTIAL_ALIASES[provider]?.[name] || [];
@@ -189,15 +201,48 @@ function paymentCredentialState(provider) {
   return configured.every(Boolean) ? 'configured' : configured.some(Boolean) ? 'partial' : 'missing';
 }
 
-function sandboxFallbackEnabled() {
-  const production = process.env.VERCEL_ENV
-    ? process.env.VERCEL_ENV === 'production'
-    : process.env.NODE_ENV === 'production';
-  return !production && process.env.PAYMENT_SANDBOX_MODE?.trim().toLowerCase() !== 'false';
+function paymentMode() {
+  const mode = process.env.PAYMENT_MODE?.trim().toLowerCase();
+  if (!['sandbox', 'production'].includes(mode)) {
+    throw new PaymentError(503, 'payment_mode_not_configured', 'PAYMENT_MODE must be explicitly set to sandbox or production.');
+  }
+  if (process.env.VERCEL_ENV === 'production' && mode !== 'production') {
+    throw new PaymentError(503, 'payment_mode_invalid', 'Production deployments must use production payment mode.');
+  }
+  return mode;
 }
 
-function canSandboxComplete(type) {
-  return type === 'PRODUCT_PURCHASE' && sandboxFallbackEnabled();
+function paymentEndpoint(name, productionValue, mode) {
+  const configured = process.env[name]?.trim();
+  if (!configured && mode === 'sandbox') {
+    throw new PaymentError(503, 'payment_endpoint_not_configured', `${name} is required in sandbox mode.`);
+  }
+  let endpoint;
+  try {
+    endpoint = new URL(configured || productionValue);
+  } catch {
+    throw new PaymentError(503, 'payment_endpoint_invalid', `${name} is invalid.`);
+  }
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new PaymentError(503, 'payment_endpoint_invalid', `${name} must be an HTTPS URL without credentials, query, or fragment.`);
+  }
+  return endpoint.toString().replace(/\/$/, '');
+}
+
+function bankEndpoints(provider) {
+  const mode = paymentMode();
+  if (provider === 'tbc') {
+    const apiVariable = mode === 'sandbox' ? 'TBC_SANDBOX_API_BASE_URL' : 'TBC_PRODUCTION_API_BASE_URL';
+    return {
+      api: paymentEndpoint(apiVariable, mode === 'production' ? PRODUCTION_ENDPOINTS.tbcApi : '', mode)
+    };
+  }
+  const apiVariable = mode === 'sandbox' ? 'BOG_SANDBOX_API_BASE_URL' : 'BOG_PRODUCTION_API_BASE_URL';
+  const tokenVariable = mode === 'sandbox' ? 'BOG_SANDBOX_TOKEN_URL' : 'BOG_PRODUCTION_TOKEN_URL';
+  return {
+    api: paymentEndpoint(apiVariable, mode === 'production' ? PRODUCTION_ENDPOINTS.bogApi : '', mode),
+    token: paymentEndpoint(tokenVariable, mode === 'production' ? PRODUCTION_ENDPOINTS.bogToken : '', mode)
+  };
 }
 
 function firebaseServiceAccountFromEnv() {
@@ -229,9 +274,21 @@ function getServices() {
     throw new PaymentError(503, 'firebase_admin_not_configured',
       'Payment persistence requires FIREBASE_SERVICE_ACCOUNT_JSON, FIREBASE_SERVICE_ACCOUNT, or FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.');
   }
+  try {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) throw new Error();
+    createPrivateKey({ key: privateKey, format: 'pem' });
+  } catch {
+    throw new PaymentError(503, 'firebase_admin_configuration_invalid',
+      'Firebase Admin credentials are invalid. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY or the service-account JSON.');
+  }
   let app = getApps().find(item => item.name === '[DEFAULT]');
   if (!app) {
-    app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+    try {
+      app = initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+    } catch {
+      throw new PaymentError(503, 'firebase_admin_configuration_invalid',
+        'Firebase Admin could not initialize. Check FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.');
+    }
   }
   return { app, db: getFirestore(app) };
 }
@@ -332,17 +389,15 @@ function calculateDeliveryFee(method, product, destination, settings) {
 
 function baseUrl(req) {
   const configured = process.env.APP_BASE_URL?.trim();
-  const deployment = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  const value = configured || (deployment ? `https://${deployment}` : '');
-  if (!value) throw new PaymentError(503, 'app_base_url_not_configured', 'APP_BASE_URL is not configured.');
+  if (!configured) throw new PaymentError(503, 'app_base_url_not_configured', 'APP_BASE_URL is not configured.');
   let parsed;
   try {
-    parsed = new URL(value);
+    parsed = new URL(configured);
   } catch {
     throw new PaymentError(503, 'app_base_url_invalid', 'APP_BASE_URL is invalid.');
   }
-  if (parsed.protocol !== 'https:' && process.env.NODE_ENV === 'production') {
-    throw new PaymentError(503, 'app_base_url_invalid', 'APP_BASE_URL must use HTTPS in production.');
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new PaymentError(503, 'app_base_url_invalid', 'APP_BASE_URL must be an HTTPS origin without credentials, query, or fragment.');
   }
   return parsed.origin;
 }
@@ -361,24 +416,38 @@ async function jsonRequest(url, options) {
   if (!response.ok) {
     throw new PaymentError(502, 'provider_request_failed', 'The payment provider could not process the request.', {
       responseStatus: response.status,
-      responseData: data
+      responseData: redactSensitiveData(data)
     });
   }
   if (invalidJson) {
     throw new PaymentError(502, 'provider_invalid_response', 'The payment provider returned an invalid response.', {
       responseStatus: response.status,
-      responseData: data
+      responseData: redactSensitiveData(data)
     });
   }
   return data;
 }
 
+function secureBankRedirect(value, provider) {
+  let redirect;
+  try {
+    redirect = new URL(value);
+  } catch {
+    throw new PaymentError(502, 'provider_invalid_response', `${provider.toUpperCase()} returned an invalid payment URL.`);
+  }
+  if (redirect.protocol !== 'https:' || redirect.username || redirect.password) {
+    throw new PaymentError(502, 'provider_invalid_response', `${provider.toUpperCase()} returned an unsafe payment URL.`);
+  }
+  return redirect.toString();
+}
+
 async function tbcToken() {
+  const { api } = bankEndpoints('tbc');
   const clientId = requiredProviderCredential('tbc', 'clientId');
   const clientSecret = requiredProviderCredential('tbc', 'clientSecret');
   const apiKey = requiredProviderCredential('tbc', 'apiKey');
   const form = new URLSearchParams({ client_id: clientId, client_secret: clientSecret });
-  const token = await jsonRequest(`${TBC_API}/access-token`, {
+  const token = await jsonRequest(`${api}/access-token`, {
     method: 'POST',
     headers: { apikey: apiKey, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: form
@@ -388,10 +457,11 @@ async function tbcToken() {
 }
 
 async function bogToken() {
+  const { token: tokenUrl } = bankEndpoints('bog');
   const clientId = requiredProviderCredential('bog', 'clientId');
   const clientSecret = requiredProviderCredential('bog', 'clientSecret');
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-  const token = await jsonRequest(BOG_TOKEN_URL, {
+  const token = await jsonRequest(tokenUrl, {
     method: 'POST',
     headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'client_credentials' })
@@ -401,6 +471,7 @@ async function bogToken() {
 }
 
 async function bankCreate(provider, payment, req) {
+  const endpoints = bankEndpoints(provider);
   const origin = baseUrl(req);
   const callbackSecret = encodeURIComponent(requiredEnv('PAYMENT_CALLBACK_SECRET'));
   const callbackUrl = `${origin}/api/payments/${provider}/callback?secret=${callbackSecret}`;
@@ -409,7 +480,7 @@ async function bankCreate(provider, payment, req) {
   const total = centsToGel(payment.totalChargedCents);
   if (provider === 'tbc') {
     const { accessToken, apiKey } = await tbcToken();
-    const response = await jsonRequest(`${TBC_API}/payments`, {
+    const response = await jsonRequest(`${endpoints.api}/payments`, {
       method: 'POST',
       headers: { apikey: apiKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -422,13 +493,14 @@ async function bankCreate(provider, payment, req) {
         description: payment.type === 'STATUS_UPGRADE' ? 'DropZone status' : 'DropZone order'
       })
     });
-    const redirect = response.links?.find(link => link.rel === 'approve' || link.rel === 'pay')?.uri;
+    const rawRedirect = response.links?.find(link => link.rel === 'approve' || link.rel === 'pay')?.uri;
+    const redirect = rawRedirect ? secureBankRedirect(rawRedirect, provider) : '';
     if (!response.payId || !redirect) throw new PaymentError(502, 'provider_invalid_response', 'TBC did not return a payment URL.');
     return { providerPaymentId: String(response.payId), redirectUrl: redirect };
   }
 
   const accessToken = await bogToken();
-  const response = await jsonRequest(`${BOG_API}/ecommerce/orders`, {
+  const response = await jsonRequest(`${endpoints.api}/ecommerce/orders`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'Accept-Language': 'ka' },
     body: JSON.stringify({
@@ -451,84 +523,78 @@ async function bankCreate(provider, payment, req) {
       ttl: 15
     })
   });
-  const redirectUrl = response._links?.redirect?.href;
+  const rawRedirectUrl = response._links?.redirect?.href;
+  const redirectUrl = rawRedirectUrl ? secureBankRedirect(rawRedirectUrl, provider) : '';
   const providerPaymentId = response.id || response.order_id;
   if (!providerPaymentId || !redirectUrl) throw new PaymentError(502, 'provider_invalid_response', 'BOG did not return a payment URL.');
   return { providerPaymentId: String(providerPaymentId), redirectUrl };
 }
 
-async function recordSandboxOrder(db, paymentRef, payment) {
-  const orderRef = db.collection('orders').doc(payment.id);
-  const buyerRef = db.collection('users').doc(payment.userUid);
+async function persistPayment(db, paymentRef, payment) {
+  const productRefs = payment.type === 'PRODUCT_PURCHASE'
+    ? payment.items.map(item => db.collection('products').doc(item.productId))
+    : [];
   await db.runTransaction(async transaction => {
-    const [paymentSnapshot, orderSnapshot, buyerSnapshot] = await Promise.all([
+    const [paymentSnapshot, ...productSnapshots] = await Promise.all([
       transaction.get(paymentRef),
-      transaction.get(orderRef),
-      transaction.get(buyerRef)
+      ...productRefs.map(ref => transaction.get(ref))
     ]);
-    if (!paymentSnapshot.exists) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
-    if (paymentSnapshot.data().status === 'SIMULATED' && orderSnapshot.exists) return;
-    transitionStatus(paymentSnapshot.data().status, 'SIMULATED');
-    const timestamp = FieldValue.serverTimestamp();
-    transaction.update(paymentRef, {
-      status: 'SIMULATED',
-      sandbox: true,
-      bankStatus: 'SIMULATED',
-      completedAt: timestamp,
-      updatedAt: timestamp
-    });
-    transaction.set(orderRef, {
-      buyerUid: payment.userUid,
-      buyerName: payment.buyerName,
-      buyerEmail: payment.buyerEmail,
-      buyerPhone: payment.buyerPhone,
-      deliveryAddress: [payment.deliveryLocation.city, payment.deliveryLocation.district, payment.deliveryLocation.address]
-        .filter(Boolean).join(', '),
-      items: payment.items.map(item => ({
-        productId: item.productId,
-        name: item.name,
-        price: centsToGel(item.priceCents)
-      })),
-      itemSubtotal: centsToGel(payment.itemPriceCents),
-      deliveryFee: centsToGel(payment.deliveryFeeCents),
-      total: centsToGel(payment.totalChargedCents),
-      commission: centsToGel(payment.platformCommissionCents),
-      commissionRate: payment.commissionRate,
-      sellerNetAmount: centsToGel(payment.sellerNetCents),
-      sellerId: payment.sellerId,
-      sellerUid: payment.sellerUid,
-      deliveryMethod: payment.deliveryMethod,
-      deliveryLocation: payment.deliveryLocation,
-      deliveryDistanceKm: payment.deliveryDistanceKm,
-      paymentProvider: payment.provider,
-      paymentStatus: 'SIMULATED',
-      sandbox: true,
-      status: 'pending',
-      createdAt: timestamp,
-      updatedAt: timestamp
-    });
-    if (buyerSnapshot.exists) transaction.update(buyerRef, { cart: [], updatedAt: timestamp });
+    if (paymentSnapshot.exists) {
+      throw new PaymentError(409, 'payment_in_progress', 'This payment request is already being processed.');
+    }
+    if (productSnapshots.some(snapshot => !snapshot.exists
+      || snapshot.data().approvalStatus !== 'Approved'
+      || snapshot.data().itemStatus === 'Sold'
+      || snapshot.data().checkoutReservationId)) {
+      throw new PaymentError(409, 'product_unavailable', 'A selected product is no longer available.');
+    }
+    transaction.create(paymentRef, { ...payment, status: 'PROCESSING' });
+    productSnapshots.forEach((snapshot, index) => transaction.update(productRefs[index], {
+      checkoutReservationId: payment.reservationId,
+      checkoutReservedAt: FieldValue.serverTimestamp()
+    }));
   });
 }
 
-async function completeSandboxFallback(db, paymentRef, payment) {
-  try {
-    await recordSandboxOrder(db, paymentRef, payment);
-  } catch (thrown) {
-    const sandboxError = normalizeThrownValue(thrown);
-    await db.runTransaction(async transaction => {
-      const snapshot = await transaction.get(paymentRef);
-      if (!snapshot.exists || !['PENDING', 'PROCESSING'].includes(snapshot.data().status)) return;
-      transitionStatus(snapshot.data().status, 'FAILED');
-      transaction.update(paymentRef, {
-        status: 'FAILED',
-        failureCode: sandboxError.code || 'sandbox_order_failed',
-        updatedAt: FieldValue.serverTimestamp()
+async function releaseProductReservation(transaction, db, payment) {
+  if (payment.type !== 'PRODUCT_PURCHASE') return;
+  const refs = payment.items.map(item => db.collection('products').doc(item.productId));
+  const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
+  snapshots.forEach((snapshot, index) => {
+    if (snapshot.exists && snapshot.data().checkoutReservationId === payment.reservationId) {
+      transaction.update(refs[index], {
+        checkoutReservationId: FieldValue.delete(),
+        checkoutReservedAt: FieldValue.delete()
       });
-    });
-    throw sandboxError;
+    }
+  });
+}
+
+async function reconcileProductReservations(db, productRefs) {
+  const snapshots = await Promise.all(productRefs.map(ref => ref.get()));
+  for (const snapshot of snapshots) {
+    const reservationId = snapshot.data()?.checkoutReservationId;
+    if (!reservationId) continue;
+    const matches = await db.collection('payments').where('reservationId', '==', reservationId).limit(1).get();
+    if (matches.empty) {
+      await db.runTransaction(async transaction => {
+        const current = await transaction.get(snapshot.ref);
+        if (current.exists && current.data().checkoutReservationId === reservationId) {
+          transaction.update(snapshot.ref, {
+            checkoutReservationId: FieldValue.delete(),
+            checkoutReservedAt: FieldValue.delete()
+          });
+        }
+      });
+      continue;
+    }
+    const paymentRef = matches.docs[0].ref;
+    const paymentSnapshot = matches.docs[0];
+    const payment = paymentSnapshot.data();
+    if (payment.status !== 'PROCESSING' || !payment.providerPaymentId) continue;
+    const bankRecord = await bankStatus(payment.provider, payment.providerPaymentId);
+    await applyVerifiedPayment(db, paymentRef, payment.provider, bankRecord);
   }
-  return { orderId: payment.id, status: 'SIMULATED', mode: 'sandbox', sandbox: true, breakdown: publicBreakdown(payment) };
 }
 
 async function createPayment(provider, req, body) {
@@ -551,8 +617,8 @@ async function createPayment(provider, req, body) {
       if (payment.userUid !== user.uid || payment.provider !== provider || payment.requestHash !== requestHash) {
         throw new PaymentError(409, 'idempotency_conflict', 'This payment request has already been used.');
       }
-      if (payment.status === 'SIMULATED') {
-        return { orderId: id, status: 'SIMULATED', mode: 'sandbox', sandbox: true, breakdown: publicBreakdown(payment) };
+      if (FINAL_STATUSES.has(payment.status)) {
+        throw new PaymentError(409, 'payment_request_finalized', 'This checkout is finalized. Start a new checkout to retry.');
       }
       if (payment.redirectUrl) {
         return { orderId: id, redirectUrl: payment.redirectUrl, status: payment.status, breakdown: publicBreakdown(payment) };
@@ -569,6 +635,7 @@ async function createPayment(provider, req, body) {
     if (!productIds.length || productIds.length > 20) throw new PaymentError(400, 'invalid_products', 'Select one to twenty products.');
     const destination = parseLocation(body.destination, 'Delivery destination');
     const refs = productIds.map(productId => db.collection('products').doc(productId));
+    await reconcileProductReservations(db, refs);
     const [productSnapshots, settingsSnapshot] = await Promise.all([
       Promise.all(refs.map(ref => ref.get())),
       db.collection('settings').doc('platform').get()
@@ -576,7 +643,7 @@ async function createPayment(provider, req, body) {
     const products = productSnapshots.map(snapshot => {
       if (!snapshot.exists) throw new PaymentError(404, 'product_not_found', 'A selected product is no longer available.');
       const data = snapshot.data();
-      if (data.approvalStatus !== 'Approved' || data.itemStatus === 'Sold') {
+      if (data.approvalStatus !== 'Approved' || data.itemStatus === 'Sold' || data.checkoutReservationId) {
         throw new PaymentError(409, 'product_unavailable', 'A selected product is no longer available.');
       }
       return { id: snapshot.id, ...data };
@@ -609,7 +676,7 @@ async function createPayment(provider, req, body) {
     const { platformCommissionCents, sellerNetCents } = calculateCommission(itemPriceCents, rate);
     const totalChargedCents = itemPriceCents + delivery.deliveryFeeCents;
     payment = {
-      id, requestHash, userUid: user.uid, provider, type, status: 'PENDING',
+      id, requestHash, userUid: user.uid, provider, type, status: 'PENDING', reservationId: randomUUID().replace(/-/g, ''),
       itemPriceCents, deliveryFeeCents: delivery.deliveryFeeCents,
       platformCommissionCents, sellerNetCents, totalChargedCents, commissionRate: rate,
       sellerUid, sellerId: String(products[0].sellerId || ''),
@@ -720,85 +787,103 @@ async function createPayment(provider, req, body) {
       payment
     }, paymentQuoteSecret());
   }
-  await paymentRef.create(payment);
-  await paymentRef.update({ status: 'PROCESSING', updatedAt: FieldValue.serverTimestamp() });
+  bankEndpoints(provider);
   const credentialState = paymentCredentialState(provider);
   if (credentialState !== 'configured') {
-    if (canSandboxComplete(type)) {
-      return completeSandboxFallback(db, paymentRef, payment);
-    }
-    const error = new PaymentError(503, 'payment_provider_not_configured',
+    throw new PaymentError(503, 'payment_provider_not_configured',
       credentialState === 'partial' ? 'Payment provider credentials are incomplete.' : 'Payment provider credentials are not configured.');
-    await paymentRef.update({
-      status: 'FAILED',
-      failureCode: error.code,
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    throw error;
   }
+  await persistPayment(db, paymentRef, payment);
   let providerSession;
   try {
     providerSession = await bankCreate(provider, payment, req);
   } catch (thrown) {
     const error = normalizeThrownValue(thrown);
-    if (canSandboxComplete(type)) {
-      console.warn('Bank payment failed; recording a non-charging sandbox order.', {
-        provider,
-        error,
-        message: error.message,
-        code: error.code || 'provider_error',
-        responseStatus: error.responseStatus ?? error.response?.status,
-        responseData: error.responseData ?? error.response?.data,
-        stack: error.stack
+    await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(paymentRef);
+      if (!snapshot.exists || snapshot.data().status !== 'PROCESSING') return;
+      await releaseProductReservation(transaction, db, snapshot.data());
+      transaction.update(paymentRef, {
+        status: 'FAILED',
+        failureCode: error.code || 'provider_error',
+        updatedAt: FieldValue.serverTimestamp()
       });
-      return completeSandboxFallback(db, paymentRef, payment);
-    }
-    await paymentRef.update({ status: 'FAILED', failureCode: error.code || 'provider_error', updatedAt: FieldValue.serverTimestamp() });
+    });
     throw error;
   }
-  await paymentRef.update({
-    providerPaymentId: providerSession.providerPaymentId,
-    redirectUrl: providerSession.redirectUrl,
-    updatedAt: FieldValue.serverTimestamp()
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(paymentRef);
+    if (!snapshot.exists) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
+    const storedPayment = snapshot.data();
+    if (storedPayment.providerPaymentId
+      && storedPayment.providerPaymentId !== providerSession.providerPaymentId) {
+      throw new PaymentError(409, 'provider_payment_mismatch', 'Bank payment identifier does not match.');
+    }
+    transaction.update(paymentRef, {
+      providerPaymentId: providerSession.providerPaymentId,
+      redirectUrl: providerSession.redirectUrl,
+      updatedAt: FieldValue.serverTimestamp()
+    });
   });
-  return { orderId: id, redirectUrl: providerSession.redirectUrl, status: 'PROCESSING', breakdown: publicBreakdown(payment) };
+  const savedPayment = await paymentRef.get();
+  return {
+    orderId: id,
+    redirectUrl: providerSession.redirectUrl,
+    status: savedPayment.data().status,
+    breakdown: publicBreakdown(payment)
+  };
 }
 
 async function bankStatus(provider, providerPaymentId) {
   if (provider === 'tbc') {
+    const { api } = bankEndpoints(provider);
     const { accessToken, apiKey } = await tbcToken();
-    return jsonRequest(`${TBC_API}/payments/${encodeURIComponent(providerPaymentId)}`, {
+    return jsonRequest(`${api}/payments/${encodeURIComponent(providerPaymentId)}`, {
       method: 'GET',
       headers: { apikey: apiKey, Authorization: `Bearer ${accessToken}` }
     });
   }
+  const { api } = bankEndpoints(provider);
   const accessToken = await bogToken();
-  return jsonRequest(`${BOG_API}/receipt/${encodeURIComponent(providerPaymentId)}`, {
+  return jsonRequest(`${api}/receipt/${encodeURIComponent(providerPaymentId)}`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken}` }
   });
 }
 
 function normalizeBankStatus(provider, record) {
-  const value = provider === 'tbc' ? String(record.status || '').toLowerCase()
-    : String(record.order_status?.key || '').toLowerCase();
+  const rawStatus = provider === 'tbc' ? record.status : record.order_status?.key;
+  const value = String(rawStatus || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   if (['succeeded', 'completed'].includes(value)) return 'SUCCEEDED';
-  if (['failed', 'rejected', 'expired', 'cancelled'].includes(value)) return 'FAILED';
+  if (['cancelled', 'canceled', 'user_cancelled', 'user_canceled', 'usercancelled', 'usercanceled'].includes(value)) return 'CANCELLED';
+  if (['failed', 'rejected', 'expired'].includes(value)) return 'FAILED';
   if (['returned', 'refunded', 'refunded_partially', 'partialreturned'].includes(value)) return 'REFUNDED';
   return 'PROCESSING';
 }
 
+function bankAmountCents(provider, record) {
+  const rawAmount = provider === 'tbc'
+    ? record.confirmedAmount ?? record.amount
+    : record.purchase_units?.request_amount
+      ?? record.purchase_units?.total_amount
+      ?? record.purchase_units?.transfer_amount;
+  const amount = rawAmount && typeof rawAmount === 'object'
+    ? rawAmount.total ?? rawAmount.amount
+    : rawAmount;
+  return toCents(amount ?? 0, 'bank amount');
+}
+
 async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
   const nextStatus = normalizeBankStatus(provider, providerRecord);
-  const bankAmount = provider === 'tbc'
-    ? toCents(providerRecord.confirmedAmount ?? providerRecord.amount ?? 0, 'bank amount')
-    : toCents(providerRecord.purchase_units?.transfer_amount ?? providerRecord.purchase_units?.request_amount ?? 0, 'bank amount');
+  const bankAmount = bankAmountCents(provider, providerRecord);
+  const bankPaymentId = String(providerRecord.payId || providerRecord.order_id || providerRecord.id || '');
+  if (!bankPaymentId) throw new PaymentError(502, 'provider_invalid_response', 'Bank payment identifier is missing.');
   await db.runTransaction(async transaction => {
     const snapshot = await transaction.get(paymentRef);
     if (!snapshot.exists) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
     const payment = snapshot.data();
     if (payment.provider !== provider) throw new PaymentError(409, 'provider_mismatch', 'Payment provider does not match.');
-    if (payment.providerPaymentId !== String(providerRecord.payId || providerRecord.order_id || providerRecord.id || payment.providerPaymentId)) {
+    if (payment.providerPaymentId && payment.providerPaymentId !== bankPaymentId) {
       throw new PaymentError(409, 'provider_payment_mismatch', 'Bank payment identifier does not match.');
     }
     const externalId = provider === 'tbc' ? String(providerRecord.merchantPaymentId || '') : String(providerRecord.external_order_id || '');
@@ -839,7 +924,9 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
       buyerSnapshot = buyer;
       balanceRef = db.collection('sellerBalances').doc(payment.sellerUid);
       balanceSnapshot = await transaction.get(balanceRef);
-      if (productSnapshots.some(product => !product.exists || product.data().itemStatus === 'Sold')) {
+      if (productSnapshots.some(product => !product.exists || product.data().itemStatus === 'Sold'
+        || (product.data().checkoutReservationId
+          && product.data().checkoutReservationId !== payment.reservationId))) {
         throw new PaymentError(409, 'product_unavailable', 'A product was sold before payment completed.');
       }
     }
@@ -854,9 +941,13 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
         throw new PaymentError(409, 'product_unavailable', 'Listing is no longer available for promotion.');
       }
     }
+    if (payment.type === 'PRODUCT_PURCHASE' && nextStatus !== 'SUCCEEDED') {
+      await releaseProductReservation(transaction, db, payment);
+    }
 
     transaction.update(paymentRef, {
       status: nextStatus,
+      providerPaymentId: bankPaymentId,
       bankStatus: providerRecord.status || providerRecord.order_status?.key || '',
       confirmedAt: nextStatus === 'SUCCEEDED' ? FieldValue.serverTimestamp() : null,
       updatedAt: FieldValue.serverTimestamp()
@@ -910,7 +1001,12 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp()
         });
-        productSnapshots.forEach(product => transaction.update(product.ref, { itemStatus: 'Sold', soldAt: FieldValue.serverTimestamp() }));
+        productSnapshots.forEach(product => transaction.update(product.ref, {
+          itemStatus: 'Sold',
+          soldAt: FieldValue.serverTimestamp(),
+          checkoutReservationId: FieldValue.delete(),
+          checkoutReservedAt: FieldValue.delete()
+        }));
         if (buyerSnapshot.exists) transaction.update(buyerRef, { cart: [], updatedAt: FieldValue.serverTimestamp() });
         const currentBalance = balanceSnapshot.exists ? balanceSnapshot.data() : {};
         transaction.set(balanceRef, {
@@ -1020,12 +1116,23 @@ async function callback(provider, req) {
   }
   const providerPaymentId = provider === 'tbc'
     ? String(payload.PaymentId || payload.paymentId || '')
-    : String(payload.body?.order_id || '');
+    : String(payload.body?.order_id || payload.order_id || '');
   if (!providerPaymentId) throw new PaymentError(400, 'invalid_callback_body', 'Bank payment identifier is missing.');
   const db = getServices().db;
-  const matches = await db.collection('payments').where('providerPaymentId', '==', providerPaymentId).limit(1).get();
-  if (matches.empty) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
-  const paymentRef = matches.docs[0].ref;
+  const orderId = provider === 'tbc'
+    ? String(payload.MerchantPaymentId || payload.merchantPaymentId || '')
+    : String(payload.body?.external_order_id || payload.external_order_id || '');
+  let paymentRef;
+  if (/^[A-Za-z0-9_-]{16,80}$/.test(orderId)) {
+    const orderPaymentRef = db.collection('payments').doc(orderId);
+    const orderPayment = await orderPaymentRef.get();
+    if (orderPayment.exists && orderPayment.data().provider === provider) paymentRef = orderPaymentRef;
+  }
+  if (!paymentRef) {
+    const matches = await db.collection('payments').where('providerPaymentId', '==', providerPaymentId).limit(1).get();
+    if (matches.empty) throw new PaymentError(404, 'payment_not_found', 'Payment was not found.');
+    paymentRef = matches.docs[0].ref;
+  }
   const providerRecord = await bankStatus(provider, providerPaymentId);
   await applyVerifiedPayment(db, paymentRef, provider, providerRecord);
 }
@@ -1104,20 +1211,26 @@ function normalizeThrownValue(value) {
 }
 
 function sendError(res, thrown, context = {}) {
-  const error = normalizeThrownValue(thrown);
+  const serviceCode = thrown instanceof Error ? String(thrown.code || '').toLowerCase() : '';
+  const firebaseServiceUnavailable = /^(?:(firestore|storage|app)\/)?(unavailable|deadline-exceeded|permission-denied|not-found|failed-precondition|no-app|invalid-app-options|4|5|7|9|14|16)$/.test(serviceCode);
+  const normalizedThrown = firebaseServiceUnavailable
+    ? new PaymentError(503, 'firebase_admin_unavailable',
+      'Firebase Admin/Firestore is unavailable. Verify the Firebase environment variables, Firestore database availability, and service-account access.')
+    : thrown;
+  const error = normalizeThrownValue(normalizedThrown);
   const isPaymentError = error instanceof PaymentError;
   const status = isPaymentError ? error.status : 500;
   const code = isPaymentError ? error.code : 'payment_request_failed';
-  const detail = error.message;
+  const detail = redactSensitiveText(error.message);
   if (status >= 500) {
     console.error('Payment API failed.', {
       ...context,
-      error,
+      errorName: error.name,
       message: detail,
       code: error.code || code,
       responseStatus: error.responseStatus ?? error.response?.status,
-      responseData: error.responseData ?? error.response?.data,
-      stack: error.stack
+      responseData: redactSensitiveData(error.responseData ?? error.response?.data),
+      stack: redactSensitiveText(error.stack)
     });
   }
   return sendJson(res, status, {
@@ -1131,21 +1244,22 @@ function sendError(res, thrown, context = {}) {
 module.exports = {
   PaymentError,
   applyVerifiedPayment,
+  bankAmountCents,
+  bankEndpoints,
   callback,
   calculateCommission,
   calculateDeliveryFee,
-  canSandboxComplete,
   centsToGel,
   createPayment,
   createPaymentQuoteToken,
   guestPaymentIdentity,
   normalizeBankStatus,
   paymentCredentialState,
+  paymentMode,
   paymentQuoteSecret,
   paymentRequestHash,
   paymentStatus,
   rawRequestBody,
-  sandboxFallbackEnabled,
   sendError,
   sendJson,
   toCents,

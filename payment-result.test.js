@@ -99,9 +99,10 @@ test('guest payment result verifies status without Firebase and clears the local
   assert.equal(cartStorage.get('dz-cart'), '[]');
 });
 
-test('sandbox completion uses the success screen but explains that no money was charged', async () => {
-  const { elements } = renderResult('SIMULATED');
+test('cancelled payment stays failed and does not show the success confirmation', async () => {
+  const { elements } = renderResult('CANCELLED');
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(elements['[data-success]'].hidden, false);
-  assert.match(elements['[data-success-message]'].textContent, /რეალური თანხა არ ჩამოჭრილა/);
+  assert.equal(elements['[data-success]'].hidden, true);
+  assert.equal(elements['[data-status]'].textContent, 'გადახდა გაუქმდა. თანხა არ დადასტურებულა და ნივთი გაყიდულად არ მოინიშნა.');
+  assert.match(elements['[data-help]'].textContent, /თავიდან სცადო/);
 });

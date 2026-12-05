@@ -92,7 +92,7 @@ addTranslation('ქუჩის სტილი · ახალი ამბა�
 addTranslation('მეორე', 'SECOND', 'ВТОРОЙ');
 addTranslation('შანსი', 'CHANCE', 'ШАНС');
 addTranslation('განცხადებები არ არის', 'No active listings', 'Активных объявлений нет');
-addTranslation('ფასიანი პაკეტების შეძენა დემო რეჟიმში ხდება.', 'Paid plans are simulated in this demo.', 'Покупка тарифов работает в демо-режиме.');
+addTranslation('ფასიანი პაკეტის თანხა ჩამოიჭრება მხოლოდ ბანკის დაცულ გვერდზე დადასტურების შემდეგ.', 'A paid plan is charged only after confirmation on the bank-hosted payment page.', 'Оплата тарифа подтверждается только на защищённой странице банка.');
 addTranslation('ფასზე შეთავაზება', 'Make an offer', 'Предложить цену');
 addTranslation('მიუთითე შენი შეთავაზება ნივთზე', 'Enter your offer for', 'Укажи свою цену для товара');
 addTranslation('შენი შეთავაზება (₾)', 'Your offer (GEL)', 'Твоя цена (₾)');
@@ -649,7 +649,7 @@ async function openPaymentRequest(type, amount, details = {}, orderId = `DZ-${ty
     : 'ამ გადახდისთვის ანგარიშში შესვლაა საჭირო.';
   const signInPrompt = `<div class="payment-signin-prompt" data-payment-signin-prompt><p>${signInText}</p><button class="button button-primary" type="button" data-payment-signin>ანგარიშში შესვლა</button></div>`;
   const authStatus = `<p class="payment-auth-status" data-payment-auth-status role="status" aria-live="polite"><span>Firebase ანგარიში</span><strong data-payment-auth-email>სტატუსი მოწმდება…</strong></p>`;
-  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}${authStatus}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary" data-payment-provider="tbc" type="button">თიბისი (TBC)</button><button class="button button-primary" data-payment-provider="bog" type="button">საქართველოს ბანკი (BOG)</button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, `payment-method-modal${type === 'order' ? ' payment-confirmation-modal' : ''}`);
+  openModal(tr('გადახდის მეთოდის არჩევა'), `${rows}${authStatus}<p class="demo-note">${type === 'order' ? 'მიწოდება და საბოლოო ჩამოჭრა ბანკის გადახდის დაწყებამდე სერვერზე გადამოწმდება.' : 'გადახდა დამუშავდება ბანკის დაცულ გვერდზე და გააქტიურდება მხოლოდ სერვერზე დადასტურების შემდეგ.'}</p><div class="payment-provider-options"><button class="button button-primary payment-bank-button payment-bank-tbc" data-payment-provider="tbc" type="button"><span class="payment-bank-mark payment-bank-mark-tbc" aria-hidden="true">TBC</span><span class="payment-bank-label"><strong>თიბისი ბანკი</strong><small>TBC</small></span></button><button class="button button-primary payment-bank-button payment-bank-bog" data-payment-provider="bog" type="button"><span class="payment-bank-mark payment-bank-mark-bog" aria-hidden="true">BOG</span><span class="payment-bank-label"><strong>საქართველოს ბანკი</strong><small>Bank of Georgia</small></span></button></div>${signInPrompt}<p class="form-message" data-payment-message role="status" aria-live="polite"></p>`, `payment-method-modal${type === 'order' ? ' payment-confirmation-modal' : ''}`);
   if (type === 'order') {
     const payment = activePayment;
     ensurePaymentUser(payment).then(() => {
@@ -909,6 +909,9 @@ async function requestBankConfirmationImpl(provider, checkoutForm = null) {
         invalid_guest_checkout: 'სტუმრის გადახდის სესია არასწორია. განაახლე გვერდი და სცადე თავიდან.',
         guest_email_required: 'სტუმრის გადახდისთვის შეიყვანე სწორი ელფოსტა.',
         payment_provider_not_configured: 'გადახდის სერვისის კონფიგურაცია არასრულია. სცადე მოგვიანებით.',
+        firebase_admin_not_configured: 'შეკვეთების სერვისი Firebase Admin-ის კონფიგურაციას საჭიროებს. შეამოწმე Vercel-ის Firebase გარემოს ცვლადები.',
+        firebase_admin_configuration_invalid: 'Firebase Admin-ის კონფიგურაცია არასწორია. შეამოწმე Vercel-ში FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL და FIREBASE_PRIVATE_KEY.',
+        firebase_admin_unavailable: 'შეკვეთების Firestore ბაზა მიუწვდომელია. შეამოწმე Firebase პროექტი, Firestore-ის სტატუსი და Service Account-ის წვდომები.',
         invalid_products: 'შეკვეთაში ნივთები არასწორადაა მითითებული.',
         product_not_found: 'შეკვეთილი ნივთი აღარ მოიძებნა.',
         product_unavailable: 'შეკვეთილი ნივთი აღარ არის ხელმისაწვდომი.',
@@ -1035,11 +1038,6 @@ async function completeBankPaymentImpl(provider, checkoutForm = null) {
         ? 'გადახდის სერვერიდან სწორი პასუხი ვერ მივიღეთ. სცადე მოგვიანებით.'
         : paymentApiResponseDetails(response, null, rawBody));
     }
-    if (response.ok && payment.type === 'order' && result?.status === 'SIMULATED'
-      && result.sandbox === true && typeof result.orderId === 'string') {
-      window.location.assign(`/payment/success?orderId=${encodeURIComponent(result.orderId)}`);
-      return;
-    }
     if (!response.ok || !result?.redirectUrl) {
       console.error('Bank payment creation failed.', {
         provider,
@@ -1052,6 +1050,9 @@ async function completeBankPaymentImpl(provider, checkoutForm = null) {
         invalid_guest_checkout: 'სტუმრის გადახდის სესია არასწორია. განაახლე გვერდი და სცადე თავიდან.',
         guest_email_required: 'სტუმრის გადახდისთვის შეიყვანე სწორი ელფოსტა.',
         payment_provider_not_configured: 'არჩეული ბანკის გადახდა ამჟამად მიუწვდომელია.',
+        firebase_admin_not_configured: 'შეკვეთების სერვისი Firebase Admin-ის კონფიგურაციას საჭიროებს. შეამოწმე Vercel-ის Firebase გარემოს ცვლადები.',
+        firebase_admin_configuration_invalid: 'Firebase Admin-ის კონფიგურაცია არასწორია. შეამოწმე Vercel-ში FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL და FIREBASE_PRIVATE_KEY.',
+        firebase_admin_unavailable: 'შეკვეთების Firestore ბაზა მიუწვდომელია. შეამოწმე Firebase პროექტი, Firestore-ის სტატუსი და Service Account-ის წვდომები.',
         app_base_url_not_configured: 'გადახდის სერვისის მისამართი არ არის კონფიგურირებული.',
         provider_auth_failed: 'ბანკთან კავშირი ვერ დამყარდა. სცადე მოგვიანებით.',
         provider_request_failed: 'ბანკმა გადახდის მოთხოვნა ვერ დაამუშავა. სცადე მოგვიანებით.',
@@ -1063,7 +1064,8 @@ async function completeBankPaymentImpl(provider, checkoutForm = null) {
         invalid_seller_delivery_fee: 'გამყიდველის მიწოდების საფასური აღარ არის სწორი.',
         invalid_payment_quote: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.',
         payment_quote_changed: 'შეკვეთის თანხა შეიცვალა. ხელახლა შეამოწმე თანხა.',
-        payment_quote_expired: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.'
+        payment_quote_expired: 'გადახდის შეჯამება ვადაგასულია. ხელახლა შეამოწმე თანხა.',
+        payment_request_finalized: 'ეს გადახდა დასრულებულია. ხელახლა გადასახდელად ახალი checkout დაიწყე.'
       };
       if (!response.ok) {
         const detail = paymentApiResponseDetails(response, result, rawBody);
@@ -1441,8 +1443,8 @@ async function openDirectOrder(product) {
     <p class="checkout-payment-help" id="checkout-payment-help">ბანკის გადახდის გვერდზე გადასვლამდე სერვერზე დადასტურებულ ჯამს შეამოწმებ.</p>
     <fieldset class="checkout-payment-methods" aria-describedby="checkout-payment-help">
       <legend>${escapeHTML(tr('გადახდის მეთოდი'))}</legend>
-      <label class="checkout-payment-option is-selected"><input type="radio" name="paymentProvider" value="tbc" data-payment-method-radio checked><span>${escapeHTML(tr('თიბისი ბანკი (TBC)'))}</span></label>
-      <label class="checkout-payment-option"><input type="radio" name="paymentProvider" value="bog" data-payment-method-radio><span>${escapeHTML(tr('საქართველოს ბანკი (BOG)'))}</span></label>
+      <label class="checkout-payment-option is-selected"><input type="radio" name="paymentProvider" value="tbc" data-payment-method-radio checked><span class="payment-bank-mark payment-bank-mark-tbc" aria-hidden="true">TBC</span><span>${escapeHTML(tr('თიბისი ბანკი (TBC)'))}</span></label>
+      <label class="checkout-payment-option"><input type="radio" name="paymentProvider" value="bog" data-payment-method-radio><span class="payment-bank-mark payment-bank-mark-bog" aria-hidden="true">BOG</span><span>${escapeHTML(tr('საქართველოს ბანკი (BOG)'))}</span></label>
     </fieldset>
     <button class="button button-primary full-button" type="submit">გადახდაზე გადასვლა <span>↗</span></button>
   </form>`, 'checkout-modal');
@@ -2393,7 +2395,7 @@ document.addEventListener('submit', async event => {
   }
 });
 function balanceModal() {
-  openModal(tr('შიდა ბალანსი'), `<p class="modal-lead">${escapeHTML(tr('მიმდინარე ბალანსი:'))} <strong>${money(state.balance)}</strong></p><p class="demo-note">Checkout ამ ვერსიაში მხოლოდ გადახდის სიმულაციაა — რეალური თანხა არ ჩამოიჭრება. ბარათის მონაცემები საიტზე არ შეგყავს და არ ინახება.</p><form id="topup-start-form" class="modal-form"><label class="field-label">${escapeHTML(tr('თანხის ოდენობა'))}<input name="amount" type="number" min="1" max="1000000" step="0.01" required></label><button class="button button-primary" type="submit">${escapeHTML(tr('შიდა ბალანსის შევსება'))} <span>↗</span></button></form>
+  openModal(tr('შიდა ბალანსი'), `<p class="modal-lead">${escapeHTML(tr('მიმდინარე ბალანსი:'))} <strong>${money(state.balance)}</strong></p><p class="demo-note">გადახდა სრულდება TBC-ის ან საქართველოს ბანკის დაცულ გვერდზე. DropZone ბარათის მონაცემებს არ ითხოვს და არ ინახავს.</p><form id="topup-start-form" class="modal-form"><label class="field-label">${escapeHTML(tr('თანხის ოდენობა'))}<input name="amount" type="number" min="1" max="1000000" step="0.01" required></label><button class="button button-primary" type="submit">${escapeHTML(tr('შიდა ბალანსის შევსება'))} <span>↗</span></button></form>
     <div class="package-list"><h3>გამყიდველის პაკეტები</h3><article><div><b>5 განცხადება</b><small>კერძო პირისთვის</small></div><strong>5 ₾</strong><button data-buy-package="five" type="button">არჩევა</button></article><article><div><b>ულიმიტო / 1 თვე</b><small>კერძო პირისთვის</small></div><strong>30 ₾</strong><button data-buy-package="unlimited" type="button">არჩევა</button></article><article class="package-highlight"><div><b>მაღაზიის პაკეტი</b><small>100 განცხადება + დადასტურებული ბეჯი</small></div><strong>100 ₾</strong><button data-buy-package="business" type="button">არჩევა</button></article></div>`);
 }
 function buyPackage(kind) {
@@ -3372,7 +3374,7 @@ document.addEventListener('click', event => {
   }
   if (target.dataset.openLegal) {
     const legal = target.dataset.openLegal === 'terms'
-      ? `<ul><li>პლატფორმა არის მხოლოდ ტექნიკური შუამავალი მყიდველსა და დამოუკიდებელ გამყიდველს შორის.</li><li>ნივთის ხარისხსა და მიწოდებაზე პასუხისმგებლობას იღებს თავად გამყიდველი.</li><li>მყიდველს აქვს პრეტენზიის (Report) დაფიქსირების უფლება, ხოლო ადმინისტრაცია თაღლითობის შემთხვევაში აბლოკებს მომხმარებელს.</li></ul><p>ამ ვერსიის checkout გადახდის სიმულაციაა და რეალურ თანხას არ ამუშავებს.</p>`
+      ? `<ul><li>პლატფორმა არის მხოლოდ ტექნიკური შუამავალი მყიდველსა და დამოუკიდებელ გამყიდველს შორის.</li><li>ნივთის ხარისხსა და მიწოდებაზე პასუხისმგებლობას იღებს თავად გამყიდველი.</li><li>მყიდველს აქვს პრეტენზიის (Report) დაფიქსირების უფლება, ხოლო ადმინისტრაცია თაღლითობის შემთხვევაში აბლოკებს მომხმარებელს.</li></ul><p>ონლაინ გადახდა სრულდება TBC-ის ან საქართველოს ბანკის დაცულ გვერდზე და შეკვეთა ძალაში შედის მხოლოდ ბანკის სტატუსის სერვერზე დადასტურების შემდეგ.</p>`
       : `<p>DropZone Market მომხმარებლის კონფიდენციალურობას იცავს. რეგისტრაციის, განცხადების დადებისა და შეკვეთის გაფორმების დროს მოწოდებული მონაცემები გამოიყენება ანგარიშის მართვის, პროდუქტის გამოქვეყნების, მიწოდების ორგანიზებისა და მომხმარებელთა მხარდაჭერისთვის.</p><p>ანგარიშის, ფავორიტებისა და კალათის მონაცემები უზრუნველყოფს საიტის ძირითადი ფუნქციონირება. პროდუქტის ფოტოები და ვიდეოები უსაფრთხოდ ინახება მედია-სერვისში, ხოლო განცხადებების ინფორმაცია — მონაცემთა ბაზაში. ჩვენ არ ვიმახსოვრებთ ან არ ვავრცელებთ ბარათის ნომერს, ვადას ან უსაფრთხოების კოდს.</p><p>მონაცემები დამუშავდება მხოლოდ DropZone Market-ის მუშაობისა და კანონით განსაზღვრული მოთხოვნების უზრუნველყოფისთვის. მომხმარებელს შეუძლია მოითხოვოს საკუთარი პირადი მონაცემების შესწორება, განახლება ან წაშლა კონტაქტის გვერდიდან გაგზავნილი მოთხოვნით.</p>`;
     openModal(tr(target.dataset.openLegal === 'terms' ? 'წესები და პირობები' : 'კონფიდენციალურობა'), `<div class="legal-copy">${legal}</div>`);
     return;
@@ -3998,7 +4000,11 @@ document.addEventListener('submit', async event => {
     };
     if (!firebaseApi) {
       console.error('Artwork publishing requires Firebase shared storage.', window.DropZoneFirebaseStatus);
-      reportListingError('ნამუშევრის საერთო ბაზაში გამოსაქვეყნებლად Firebase სერვისი მიუწვდომელია. მონაცემები ლოკალურად არ შენახულა.');
+      const firebaseStatus = window.DropZoneFirebaseStatus || {};
+      const detail = firebaseStatus.code === 'config-missing'
+        ? 'Firebase Web App-ის კონფიგურაცია აკლია. შეავსე firebase-config.js-ის apiKey, authDomain, projectId, storageBucket და appId; Firebase Admin-ის სერვერული გასაღებები ბრაუზერის კონფიგურაციას ვერ ჩაანაცვლებს.'
+        : firebaseStatus.message || 'შეამოწმე Firebase Web App-ის კონფიგურაცია და კავშირი.';
+      reportListingError(`ნამუშევარი ვერ გამოქვეყნდა: ${detail} მონაცემები ლოკალურად არ შენახულა.`);
       return;
     }
     const firebaseUser = firebaseApi.getCurrentUser();
