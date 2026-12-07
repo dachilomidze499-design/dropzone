@@ -10,6 +10,7 @@ const {
   calculateDeliveryFee,
   createPaymentQuoteToken,
   guestPaymentIdentity,
+  isAvailableProduct,
   normalizeBankStatus,
   paymentCredentialState,
   paymentMode,
@@ -394,6 +395,92 @@ test('a successful bank status in a non-GEL currency cannot settle a payment', a
     payId: 'provider-payment-1',
     amount: { currency: 'USD', total: 12.34 }
   }), { code: 'payment_currency_mismatch' });
+});
+
+test('a verified product payment marks the shared product sold in the payment transaction', async () => {
+  const records = new Map();
+  const document = (collection, id) => ({ id, path: `${collection}/${id}` });
+  const readSnapshot = ref => {
+    const data = records.get(ref.path);
+    return { exists: data !== undefined, ref, data: () => data };
+  };
+  const db = {
+    collection(name) {
+      return {
+        doc(id) {
+          return document(name, id);
+        }
+      };
+    },
+    runTransaction(callback) {
+      const transaction = {
+        get: async ref => readSnapshot(ref),
+        create(ref, data) {
+          records.set(ref.path, { ...data });
+        },
+        set(ref, data) {
+          records.set(ref.path, { ...(records.get(ref.path) || {}), ...data });
+        },
+        update(ref, updates) {
+          records.set(ref.path, { ...records.get(ref.path), ...updates });
+        }
+      };
+      return callback(transaction);
+    }
+  };
+  const payment = {
+    id: 'order-1',
+    type: 'PRODUCT_PURCHASE',
+    status: 'PROCESSING',
+    provider: 'tbc',
+    providerPaymentId: 'provider-payment-1',
+    reservationId: 'reservation-1',
+    userUid: 'buyer-1',
+    sellerUid: 'seller-1',
+    sellerId: 'seller@example.ge',
+    buyerName: 'Buyer',
+    buyerEmail: 'buyer@example.ge',
+    buyerPhone: '',
+    deliveryLocation: { city: 'Tbilisi', district: '', address: '' },
+    deliveryMethod: 'courier',
+    deliveryDistanceKm: null,
+    items: [{ productId: 'product-1', name: 'Test item', priceCents: 1000 }],
+    itemPriceCents: 1000,
+    deliveryFeeCents: 0,
+    totalChargedCents: 1000,
+    platformCommissionCents: 100,
+    commissionRate: 10,
+    sellerNetCents: 900
+  };
+  const paymentRef = document('payments', payment.id);
+  records.set(paymentRef.path, payment);
+  records.set('products/product-1', {
+    approvalStatus: 'Approved',
+    itemStatus: 'Available',
+    checkoutReservationId: payment.reservationId
+  });
+  records.set('users/buyer-1', { cart: ['product-1'] });
+  records.set('sellerBalances/seller-1', { pendingBalance: 0, availableBalance: 0 });
+
+  await applyVerifiedPayment(db, paymentRef, 'tbc', {
+    status: 'Succeeded',
+    payId: payment.providerPaymentId,
+    amount: { currency: 'GEL', total: 10 }
+  });
+
+  assert.equal(records.get('products/product-1').itemStatus, 'Sold');
+  assert.ok(records.get('products/product-1').soldAt);
+  assert.equal(records.get('orders/order-1').paymentStatus, 'SUCCEEDED');
+  assert.equal(records.get('payments/order-1').status, 'SUCCEEDED');
+});
+
+test('checkout rejects canonical and legacy sold or deleted product states', () => {
+  assert.equal(isAvailableProduct({ approvalStatus: 'Approved' }), true);
+  assert.equal(isAvailableProduct({ approvalStatus: 'Approved', itemStatus: 'Available' }), true);
+  assert.equal(isAvailableProduct({ approvalStatus: 'Approved', itemStatus: 'Sold' }), false);
+  assert.equal(isAvailableProduct({ approvalStatus: 'Approved', sold: true }), false);
+  assert.equal(isAvailableProduct({ approvalStatus: 'Approved', deleted: true }), false);
+  assert.equal(isAvailableProduct({ approvalStatus: 'Hidden' }), false);
 });
 
 test('checkout quotes are signed, request-bound, and reject changed server totals', () => {

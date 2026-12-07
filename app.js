@@ -524,6 +524,21 @@ function listingSaveErrorMessage(error) {
   }
   return 'ნამუშევარი ვერ შეინახა საერთო ბაზაში. სცადე თავიდან ან დაუკავშირდი მხარდაჭერას.';
 }
+addTranslation(
+  'განცხადებების საერთო ბაზიდან ჩატვირთვა ვერ მოხერხდა.',
+  'Shared listings could not be loaded.',
+  'Не удалось загрузить объявления из общей базы.'
+);
+addTranslation(
+  'შეამოწმე კავშირი და განაახლე გვერდი.',
+  'Check your connection and refresh the page.',
+  'Проверьте подключение и обновите страницу.'
+);
+addTranslation(
+  'განცხადებები იტვირთება…',
+  'Loading listings…',
+  'Загрузка объявлений…'
+);
 let previewObjectUrl = null;
 addTranslation('მიწერე ავტორს', 'Message the seller', 'Написать автору');
 addTranslation('შეტყობინება', 'Message', 'Сообщение');
@@ -551,7 +566,7 @@ const state = {
   language: storage.read('dz-language', 'ka'), premiumIndex: 0, theme: storage.read('dz-theme', 'light') === 'dark' ? 'dark' : 'light',
   favorites: storage.read('dz-favorites', []), cart: normalizeCart(storage.read('dz-cart', [])),
   balance: Number(storage.read('dz-balance', 0)) || 0,
-  userProducts: storage.read('dz-user-products', storage.read('dz_listings', [])),
+  userProducts: [],
   userListings: Number(storage.read('dz-user-listings', 0)) || 0,
   extraListings: Number(storage.read('dz-extra-listings', 0)) || 0,
   unlimitedExpires: Number(storage.read('dz-unlimited-expires', 0)) || 0,
@@ -560,23 +575,6 @@ const state = {
   businessActive: storage.read('dz-business-active', false) && (!Number(storage.read('dz-business-expires', 0)) || Number(storage.read('dz-business-expires', 0)) > Date.now())
 };
 storage.write('dz-cart', state.cart);
-const seenProductIds = new Set();
-state.userProducts = (Array.isArray(state.userProducts) ? state.userProducts : []).map((entry, index) => {
-  const { size, condition, ...product } = entry || {};
-  const originalId = String(product.id ?? '').trim() || `local-${index}`;
-  const id = seenProductIds.has(originalId) ? `${originalId}-duplicate-${index}` : originalId;
-  seenProductIds.add(id);
-  return {
-    ...product,
-    id,
-    name: String(product.name || '').trim(),
-    price: Number(product.price),
-    approvalStatus: product.approvalStatus || 'Approved',
-    itemStatus: product.itemStatus || 'Available'
-  };
-});
-storage.write('dz-user-products', state.userProducts);
-storage.write('dz_listings', state.userProducts);
 // ფინანსური ჩანაწერები ინახება ლოკალურად; ბარათის მონაცემები არასოდეს ინახება.
 let transactions = storage.read('dz-transactions', []);
 let payoutRequests = storage.read('dz-payout-requests', []);
@@ -1417,7 +1415,7 @@ function deliveryEstimate(origin, destination) {
   return { distance: null, fee: Math.max(0, Number(settings.fallbackRate) || 0) };
 }
 async function openDirectOrder(product) {
-  if (!product || product.itemStatus === 'Sold') return;
+  if (!isActiveProduct(product)) return;
   if (firebaseApi) window.DropZoneDeliverySettings = await firebaseApi.getDeliverySettings();
   const source = product.originLocation || { city: product.city || '', district: '', address: product.address || '' };
   const sellerAvailable = product.sellerDeliveryEnabled === true
@@ -1482,7 +1480,7 @@ async function submitDirectOrder(form) {
   const product = allProducts.find(item => String(item.id) === form.dataset.productId);
   const message = form.querySelector('[data-checkout-message]');
   const submit = form.querySelector('[type="submit"]');
-  if (!product || product.itemStatus === 'Sold') {
+  if (!isActiveProduct(product)) {
     message.textContent = 'ეს ნივთი აღარ არის ხელმისაწვდომი.';
     return;
   }
@@ -1541,22 +1539,18 @@ function platformRevenue() {
   return transactions.filter(item => ['listing-package', 'business-plan', 'boost', 'sale-fee'].includes(item.type)).reduce((total, item) => total + Number(item.amount || 0), 0);
 }
 function currentUser() { return storage.read('dz-user', null); }
-let expiredVip = false;
-state.userProducts.forEach(product => {
-  if (product.promotion === 'vip' && product.promotionExpires && product.promotionExpires <= Date.now()) {
-    product.promotion = 'free';
-    product.promotionExpires = 0;
-    expiredVip = true;
-  }
-});
-if (expiredVip) {
-  storage.write('dz-user-products', state.userProducts);
-  storage.write('dz_listings', state.userProducts);
-}
 const firebaseApi = window.DropZoneFirebase;
-if (firebaseApi) state.userProducts = [];
-const listings = [...state.userProducts];
+let productSyncState = firebaseApi ? 'loading' : 'unavailable';
+state.userProducts = [];
+const listings = [];
 const allProducts = listings;
+function isActiveProduct(product) {
+  return Boolean(product)
+    && product.deleted !== true
+    && product.sold !== true
+    && product.approvalStatus === 'Approved'
+    && (product.itemStatus || 'Available') === 'Available';
+}
 const defaultCatalogCategories = ['ხელნაკეთი & ხელოვნება', 'ლოკალური ბრენდები', 'სთრითვარი', 'ფეხსაცმელი', 'აქსესუარები & ტექნიკა', 'პოსტერები & პრინტები', 'სახლი & დეკორი', 'ციფრული სერვისები', 'სხვა…'];
 let activeAds = [];
 let catalogCategories = [...defaultCatalogCategories];
@@ -1954,7 +1948,7 @@ function renderAboutProductPreviews(products) {
     return Number.isNaN(date.getTime()) ? 0 : date.getTime();
   };
   const available = products
-    .filter(product => product && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold' && (product.image || product.mediaUrl))
+    .filter(product => isActiveProduct(product) && (product.image || product.mediaUrl))
     .slice()
     .sort((left, right) => dateValue(right.createdAt) - dateValue(left.createdAt));
   const searchText = product => [
@@ -2022,7 +2016,7 @@ function renderProducts() {
   renderAboutProductPreviews(allProducts);
   const grid = document.getElementById('product-grid');
   if (!grid) return;
-  const publicProducts = allProducts.filter(product => product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold');
+  const publicProducts = allProducts.filter(isActiveProduct);
   let filtered = publicProducts.filter(product => product.id !== undefined && String(product.name || '').trim() && Number.isFinite(Number(product.price)) && Number(product.price) > 0).filter(product => {
     const category = categoryForProduct(product);
     const haystack = `${productName(product)} ${product.name} ${product.brand} ${product.seller || ''} ${(product.tags || []).join(' ')} ${tr(category)} ${cityLabel(product.city)}`.toLocaleLowerCase(state.language);
@@ -2052,10 +2046,20 @@ function renderProducts() {
   const noListings = publicProducts.length === 0;
   emptyState.hidden = filtered.length > 0;
   if (filtered.length === 0) {
-    document.getElementById('empty-title').textContent = tr(noListings ? 'ჯერ ნამუშევრები არ დამატებულა' : 'ასეთი ნივთი ჯერ ვერ ვიპოვეთ');
-    document.getElementById('empty-description').textContent = tr(noListings ? 'იყავი პირველი ხელოვანი ან ბიზნესი, ვინც ნამუშევარს განათავსებს DropZone-ზე.' : 'სცადე სხვა სიტყვა ან შეცვალე ფილტრი.');
-    document.getElementById('empty-add-link').hidden = !noListings;
-    document.getElementById('reset-filters').hidden = noListings;
+    const loading = productSyncState === 'loading';
+    const unavailable = productSyncState === 'unavailable';
+    document.getElementById('empty-title').textContent = tr(loading
+      ? 'განცხადებები იტვირთება…'
+      : unavailable
+        ? 'განცხადებების საერთო ბაზიდან ჩატვირთვა ვერ მოხერხდა.'
+        : noListings ? 'ჯერ ნამუშევრები არ დამატებულა' : 'ასეთი ნივთი ჯერ ვერ ვიპოვეთ');
+    document.getElementById('empty-description').textContent = tr(loading
+      ? 'განცხადებები იტვირთება…'
+      : unavailable
+        ? 'შეამოწმე კავშირი და განაახლე გვერდი.'
+        : noListings ? 'იყავი პირველი ხელოვანი ან ბიზნესი, ვინც ნამუშევარს განათავსებს DropZone-ზე.' : 'სცადე სხვა სიტყვა ან შეცვალე ფილტრი.');
+    document.getElementById('empty-add-link').hidden = !noListings || loading || unavailable;
+    document.getElementById('reset-filters').hidden = noListings || loading || unavailable;
   }
   const allCount = document.getElementById('all-count');
   if (allCount) allCount.textContent = publicProducts.length;
@@ -2088,7 +2092,7 @@ function renderTrending() {
   const sales = transactions.filter(item => item.type === 'sale' && item.productId);
   const popularity = new Map();
   sales.forEach(item => popularity.set(String(item.productId), (popularity.get(String(item.productId)) || 0) + 1));
-  const candidates = allProducts.filter(product => product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold');
+  const candidates = allProducts.filter(isActiveProduct);
   candidates.sort((a, b) => {
     const difference = (popularity.get(String(b.id)) || 0) - (popularity.get(String(a.id)) || 0);
     if (difference) return difference;
@@ -2101,7 +2105,7 @@ function renderTrending() {
 function renderPremium() {
   const carousel = document.getElementById('premium-carousel');
   if (!carousel) return;
-  const items = allProducts.filter(product => product.promotion === 'premium' && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold');
+  const items = allProducts.filter(product => product.promotion === 'premium' && isActiveProduct(product));
   const controls = document.querySelector('.carousel-controls');
   if (controls) controls.hidden = items.length < 2;
   if (!items.length) { carousel.innerHTML = `<div class="premium-empty"><span>${sparkleIcon}</span><p>${escapeHTML(tr('PREMIUM განცხადებები ჯერ არ არის'))}</p><a class="text-link" href="contact/index.html">${escapeHTML(tr('შენი ნივთის დამატება'))} ${arrowIcon}</a></div>`; return; }
@@ -2227,7 +2231,7 @@ function adminPanel() {
   const payoutRows = payoutRequests.filter(request => request.status === 'pending').map(request => `<article class="admin-user-row"><div><strong>${escapeHTML(request.email)}</strong><small>${escapeHTML(request.iban)} · ${escapeHTML(new Date(request.date).toLocaleDateString())}</small></div><span>${money(request.amount)}</span><button type="button" class="admin-verify" data-admin-payout="${escapeHTML(request.id)}">დადასტურება</button></article>`).join('');
   const paymentRows = '<p class="demo-note">ბანკის გადახდები ავტომატურად მოწმდება სერვერის callback-ით; ტრანზაქციების სრული ჟურნალი ადმინისტრატორის პანელშია.</p>';
   const tickerForm = `<h3>${escapeHTML(tr('პարამეტრები'))}</h3><form id="admin-settings-form" class="admin-settings-form"><label class="field-label">Commission Rate (%)<input name="commissionRate" type="number" min="0" max="100" step="0.01" value="${commissionRate.toFixed(2)}" required></label><p class="demo-note">Local demo only: production settings must be saved and authorized on the server.</p><p class="modal-lead">${escapeHTML(tr('სიახლეების ზოლის ტექსტი'))}</p>${[['ka', 'ქართული'], ['en', 'ინგლისური'], ['ru', 'რუსული']].map(([language, label]) => `<label class="field-label">${escapeHTML(tr(label))}<textarea name="ticker-${language}" rows="3">${escapeHTML((Array.isArray(tickerOverrides?.[language]) && tickerOverrides[language].length ? tickerOverrides[language] : translations[language].ticker).join('\n'))}</textarea></label>`).join('')}<button class="button button-primary" type="submit">${escapeHTML(tr('შენახვა'))}</button></form>`;
-  const adminStats = `<div class="admin-overview"><p class="modal-lead">${escapeHTML(tr('პლატფორმის შემოსავალი'))} <strong>${money(platformRevenue())}</strong></p><p class="modal-lead">${escapeHTML(tr('დეპოზიტები'))} <strong>${money(transactions.filter(item => item.type === 'topup').reduce((sum, item) => sum + item.amount, 0))}</strong></p><p class="modal-lead">${escapeHTML(tr('აქტიური განცხადებები'))} <strong>${allProducts.filter(product => product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold').length}</strong></p><p class="modal-lead">${escapeHTML(tr('მომხმარებლები'))} <strong>${users.length}</strong></p><p class="modal-lead">${escapeHTML(tr('მაღაზიები'))} <strong>${users.filter(user => user.role === 'business').length}</strong></p></div>`;
+  const adminStats = `<div class="admin-overview"><p class="modal-lead">${escapeHTML(tr('პლატფორმის შემოსავალი'))} <strong>${money(platformRevenue())}</strong></p><p class="modal-lead">${escapeHTML(tr('დეპოზიტები'))} <strong>${money(transactions.filter(item => item.type === 'topup').reduce((sum, item) => sum + item.amount, 0))}</strong></p><p class="modal-lead">${escapeHTML(tr('აქტიური განცხადებები'))} <strong>${allProducts.filter(isActiveProduct).length}</strong></p><p class="modal-lead">${escapeHTML(tr('მომხმარებლები'))} <strong>${users.length}</strong></p><p class="modal-lead">${escapeHTML(tr('მაღაზიები'))} <strong>${users.filter(user => user.role === 'business').length}</strong></p></div>`;
   const pendingCount = allProducts.filter(product => product.approvalStatus === 'Pending').length;
   openModal(tr('ადმინ პორტალი'), `<h3>${escapeHTML(tr('სტატისტიკა'))}</h3>${adminStats}<p class="demo-note">${escapeHTML(tr('გადახდის დამუშავება და ადმინის უფლებები ამ დემო ვერსიაში სერვერზე დაცული არ არის.'))}</p><h3>${escapeHTML(tr('ყველა მომხმარებელი და მაღაზია'))} · ${users.length}</h3><div class="admin-users">${userRows || `<p class="modal-lead">${escapeHTML(tr('მომხმარებლები ჯერ არ არის.'))}</p>`}</div><h3>${escapeHTML(tr('გატანის მოთხოვნები'))}</h3><div class="admin-users">${payoutRows || `<p class="modal-lead">${escapeHTML(tr('მოლოდინში მოთხოვნები არ არის.'))}</p>`}</div><h3>ონლაინ გადახდები</h3><div class="admin-payments">${paymentRows}</div><h3>მოთხოვნილი ნამუშევრები · ${pendingCount}</h3><div class="admin-listings">${rows || `<p class="modal-lead">${escapeHTML(tr('ჯერ განცხადებები არ დამატებულა'))}</p>`}</div>${tickerForm}`);
 }
@@ -2408,7 +2412,7 @@ function buyPackage(kind) {
 function showQuickView(id) {
   const product = allProducts.find(item => String(item.id) === String(id));
   if (!product) return;
-  if (product.approvalStatus !== 'Approved' || product.itemStatus === 'Sold') {
+  if (!isActiveProduct(product)) {
     showToast('ეს ნამუშევარი ამჟამად ხელმისაწვდომი არ არის.');
     return;
   }
@@ -2756,8 +2760,7 @@ let sharedProductOpened = false;
 function openSharedProduct() {
   if (sharedProductOpened) return;
   const productId = new URLSearchParams(location.search).get('product');
-  if (!productId || !allProducts.some(product => String(product.id) === productId
-    && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold')) return;
+  if (!productId || !allProducts.some(product => String(product.id) === productId && isActiveProduct(product))) return;
   sharedProductOpened = true;
   showQuickView(productId);
 }
@@ -2766,15 +2769,13 @@ function openSharedArtist() {
   if (sharedArtistOpened) return;
   const sellerId = new URLSearchParams(location.search).get('artist');
   if (!sellerId) return;
-  const listing = allProducts.find(item => String(item.sellerId || '') === String(sellerId)
-    && item.approvalStatus === 'Approved' && item.itemStatus !== 'Sold');
+  const listing = allProducts.find(item => String(item.sellerId || '') === String(sellerId) && isActiveProduct(item));
   if (!listing) return;
   sharedArtistOpened = true;
   showSellerProfile(sellerId, listing.id);
 }
 function showSellerProfile(sellerId, productId) {
-  const listings = allProducts.filter(item => String(item.sellerId || '') === String(sellerId || '')
-    && item.approvalStatus === 'Approved' && item.itemStatus !== 'Sold');
+  const listings = allProducts.filter(item => String(item.sellerId || '') === String(sellerId || '') && isActiveProduct(item));
   const selectedProduct = listings.find(item => String(item.id) === String(productId));
   const profile = users.find(user => user.email === sellerId);
   const featuredProduct = listings[0] || selectedProduct;
@@ -2828,9 +2829,8 @@ function showCart() {
 }
 function checkoutModal() {
   const items = state.cart.map(entry => ({ ...entry, product: allProducts.find(item => String(item.id) === String(entry.id)) }))
-    .filter(entry => entry.product?.approvalStatus === 'Approved'
-      && (entry.product.itemStatus || 'Available') === 'Available'
-      && Number.isFinite(Number(entry.product.price)) && Number(entry.product.price) > 0);
+  .filter(entry => isActiveProduct(entry.product)
+    && Number.isFinite(Number(entry.product.price)) && Number(entry.product.price) > 0);
   const total = items.reduce((sum, entry) => sum + Number(entry.product.price), 0);
   const sellerDeliveryFee = items.length ? Number(items[0].product.sellerDeliveryFee) : NaN;
   const sellerDeliveryAvailable = Number.isFinite(sellerDeliveryFee)
@@ -3160,12 +3160,24 @@ if (firebaseApi) {
       console.error('Unable to load the signed-in customer profile.', error);
     }
   }, error => console.error('Firebase customer authentication state failed.', error));
-  firebaseApi.subscribeProducts(remoteProducts => {
+  firebaseApi.subscribeProducts((remoteProducts, metadata) => {
+    if (metadata?.fromCache) {
+      productSyncState = 'unavailable';
+      state.userProducts = [];
+      allProducts.length = 0;
+      renderProducts();
+      renderPremium();
+      return;
+    }
+    productSyncState = 'ready';
     const synchronized = remoteProducts.map(product => ({
       ...product,
       name: String(product.name || '').trim(),
       price: Number(product.price),
-      itemStatus: product.itemStatus || 'Available',
+      approvalStatus: product.deleted === true ? 'Deleted' : product.approvalStatus || 'Approved',
+      itemStatus: product.itemStatus || (product.sold === true ? 'Sold' : 'Available'),
+      image: product.image || product.mediaUrl || '',
+      mediaUrl: product.mediaUrl || product.image || '',
       firebaseManaged: true
     }));
     state.userProducts = synchronized;
@@ -3174,7 +3186,14 @@ if (firebaseApi) {
     renderPremium();
     openSharedProduct();
     openSharedArtist();
-  }, error => console.error('Unable to subscribe to Firestore products.', error));
+  }, error => {
+    productSyncState = 'unavailable';
+    state.userProducts = [];
+    allProducts.length = 0;
+    renderProducts();
+    renderPremium();
+    console.error('Unable to subscribe to Firestore products.', error);
+  });
   firebaseApi.subscribeSettings(settings => {
     if (settings.commissionRate !== undefined) applyCommissionRate(settings.commissionRate);
     if (settings.deliverySettings && typeof settings.deliverySettings === 'object') {
@@ -3216,27 +3235,9 @@ window.addEventListener('storage', event => {
       updateCommissionPreview();
     }
   }
-  if (!firebaseApi && (event.key === 'dz-user-products' || event.key === 'dz_listings')) {
-    try {
-      const products = JSON.parse(event.newValue || '[]');
-      if (!Array.isArray(products)) throw new Error('Stored product list must be an array.');
-      state.userProducts = products.map(product => ({
-        ...product,
-        approvalStatus: product.approvalStatus || 'Approved',
-        itemStatus: product.itemStatus || 'Available'
-      }));
-      allProducts.splice(0, allProducts.length, ...state.userProducts);
-      renderProducts();
-      renderPremium();
-      updateHeader();
-    } catch (error) {
-      console.error('Unable to synchronize product updates from localStorage.', error);
-    }
-  }
 });
 window.setInterval(() => {
-  const premiums = allProducts.filter(product => product.promotion === 'premium'
-    && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold');
+  const premiums = allProducts.filter(product => product.promotion === 'premium' && isActiveProduct(product));
   if (premiums.length > 1 && document.getElementById('premium-carousel')) { state.premiumIndex = (state.premiumIndex + 1) % premiums.length; renderPremium(); }
 }, 6000);
 
@@ -3284,7 +3285,7 @@ document.addEventListener('click', event => {
   }
   if (target.dataset.orderNow) {
     const product = allProducts.find(item => String(item.id) === String(target.dataset.orderNow));
-    if (!product || product.approvalStatus !== 'Approved' || product.itemStatus === 'Sold') {
+    if (!isActiveProduct(product)) {
       showToast('ეს ნამუშევარი ამჟამად ხელმისაწვდომი არ არის.');
       return;
     }
@@ -3414,8 +3415,7 @@ document.addEventListener('click', event => {
   if (target.dataset.boost) boostModal(target.dataset.boost);
   if (target.dataset.boostBuy) applyBoost(target.dataset.boostBuy, target.dataset.tier);
   if (target.id === 'premium-prev' || target.id === 'premium-next') {
-    const count = allProducts.filter(product => product.promotion === 'premium'
-      && product.approvalStatus === 'Approved' && product.itemStatus !== 'Sold').length;
+    const count = allProducts.filter(product => product.promotion === 'premium' && isActiveProduct(product)).length;
     if (count) { state.premiumIndex = (state.premiumIndex + (target.id === 'premium-next' ? 1 : count - 1)) % count; renderPremium(); }
   }
   if (target.id === 'cart-open') showCart();
@@ -3925,8 +3925,7 @@ document.addEventListener('submit', async event => {
     event.preventDefault();
     if (!event.target.reportValidity()) return;
     const availableItems = state.cart.map(entry => ({ entry, product: allProducts.find(item => String(item.id) === String(entry.id)) }))
-      .filter(row => row.product?.approvalStatus === 'Approved'
-        && (row.product.itemStatus || 'Available') === 'Available'
+      .filter(row => isActiveProduct(row.product)
         && Number.isFinite(Number(row.product.price)) && Number(row.product.price) > 0);
     if (availableItems.length !== state.cart.length) {
       state.cart = availableItems.map(({ product }) => ({ id: product.id, quantity: 1 }));
@@ -4052,7 +4051,7 @@ document.addEventListener('submit', async event => {
       return;
     }
     const mediaFile = data.get('image');
-    if (!(mediaFile instanceof File) || !mediaFile.size || mediaFile.size > 100 * 1024 * 1024) {
+    if (!(mediaFile instanceof File) || !mediaFile.size || mediaFile.size >= 100 * 1024 * 1024) {
       showToast('აირჩიე 100 MB-ზე მცირე ფოტო ან ვიდეო.');
       return;
     }

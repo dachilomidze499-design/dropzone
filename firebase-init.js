@@ -168,7 +168,10 @@
     },
     subscribeProducts(onChange, onError) {
       return products.where('approvalStatus', '==', 'Approved').onSnapshot(snapshot => {
-        onChange(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })));
+        onChange(
+          snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })),
+          { fromCache: snapshot.metadata.fromCache }
+        );
       }, onError);
     },
     subscribeCatalog(onCategories, onTags, onError) {
@@ -903,6 +906,14 @@
       return requireAdmin().then(() => products.doc(String(id)).get()).then(async snapshot => {
         if (!snapshot.exists) return;
         const product = snapshot.data();
+        if (product.checkoutReservationId) {
+          throw new Error('ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
+        }
+        await snapshot.ref.update({
+          approvalStatus: 'Deleted',
+          deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
         if (product.storagePath) await bucket.ref(product.storagePath).delete();
         await snapshot.ref.delete();
         await writeAudit('delete-product', 'products', id);

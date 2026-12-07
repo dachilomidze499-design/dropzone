@@ -2,6 +2,7 @@
   const api = window.DropZoneAdminApi;
   const form = document.getElementById('admin-login-form');
   const message = document.getElementById('admin-login-message');
+  const pinInput = form.elements.pin;
   const supportedLanguages = ['ka', 'en', 'ru'];
   const copy = {
     ka: {
@@ -82,8 +83,16 @@
   });
   applyLanguage();
 
+  let submitting = false;
+  pinInput.addEventListener('input', () => {
+    if (pinInput.value.length === pinInput.maxLength && pinInput.checkValidity()) {
+      form.requestSubmit();
+    }
+  });
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submitting) return;
     const button = form.querySelector('button[type="submit"]');
     const pin = String(new FormData(form).get('pin') || '');
     if (!pin) {
@@ -95,6 +104,7 @@
       return;
     }
 
+    submitting = true;
     button.disabled = true;
     message.textContent = copy[language].checking;
     try {
@@ -109,6 +119,7 @@
       form.elements.pin.focus();
       form.elements.pin.select();
     } finally {
+      submitting = false;
       button.disabled = false;
     }
   });

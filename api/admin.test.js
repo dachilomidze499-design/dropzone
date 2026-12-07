@@ -90,9 +90,27 @@ test('local test mode requires the configured PIN and serves isolated admin data
   assert.equal(snapshot.body.result.products[0].id, 'test-product-pending');
   assert.equal(snapshot.body.result.users[0].id, 'test-seller');
 
+  const deletion = await dispatch('POST', {
+    action: 'delete-product',
+    id: 'test-product-pending'
+  }, { cookie });
+  assert.equal(deletion.statusCode, 200);
+  assert.equal(deletion.body.result.deleted, true);
+  const afterDeletion = await dispatch('POST', { action: 'snapshot' }, { cookie });
+  assert.equal(afterDeletion.body.result.products.some(product => product.id === 'test-product-pending'), false);
+
   const logout = await dispatch('DELETE', undefined, { cookie });
   assert.equal(logout.statusCode, 200);
   assert.match(logout.headers['Set-Cookie'], /Max-Age=0/);
+});
+
+test('configured PIN ignores surrounding environment whitespace', async () => {
+  process.env.ADMIN_PIN = ` ${testPin}\n`;
+
+  const login = await dispatch('POST', { action: 'login', pin: testPin });
+
+  assert.equal(login.statusCode, 200);
+  assert.equal(login.body.authenticated, true);
 });
 
 test('missing or invalid PIN session configuration is reported without exposing values', async () => {

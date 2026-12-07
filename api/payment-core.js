@@ -544,8 +544,7 @@ async function persistPayment(db, paymentRef, payment) {
       throw new PaymentError(409, 'payment_in_progress', 'This payment request is already being processed.');
     }
     if (productSnapshots.some(snapshot => !snapshot.exists
-      || snapshot.data().approvalStatus !== 'Approved'
-      || snapshot.data().itemStatus === 'Sold'
+      || !isAvailableProduct(snapshot.data())
       || snapshot.data().checkoutReservationId)) {
       throw new PaymentError(409, 'product_unavailable', 'A selected product is no longer available.');
     }
@@ -555,6 +554,13 @@ async function persistPayment(db, paymentRef, payment) {
       checkoutReservedAt: FieldValue.serverTimestamp()
     }));
   });
+}
+
+function isAvailableProduct(product) {
+  return product?.approvalStatus === 'Approved'
+    && (product.itemStatus || 'Available') === 'Available'
+    && product.sold !== true
+    && product.deleted !== true;
 }
 
 async function releaseProductReservation(transaction, db, payment) {
@@ -644,7 +650,7 @@ async function createPayment(provider, req, body) {
     const products = productSnapshots.map(snapshot => {
       if (!snapshot.exists) throw new PaymentError(404, 'product_not_found', 'A selected product is no longer available.');
       const data = snapshot.data();
-      if (data.approvalStatus !== 'Approved' || data.itemStatus === 'Sold' || data.checkoutReservationId) {
+      if (!isAvailableProduct(data) || data.checkoutReservationId) {
         throw new PaymentError(409, 'product_unavailable', 'A selected product is no longer available.');
       }
       return { id: snapshot.id, ...data };
@@ -936,7 +942,10 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
       buyerSnapshot = buyer;
       balanceRef = db.collection('sellerBalances').doc(payment.sellerUid);
       balanceSnapshot = await transaction.get(balanceRef);
-      if (productSnapshots.some(product => !product.exists || product.data().itemStatus === 'Sold'
+      if (productSnapshots.some(product => !product.exists
+        || product.data().itemStatus === 'Sold'
+        || product.data().sold === true
+        || product.data().deleted === true
         || (product.data().checkoutReservationId
           && product.data().checkoutReservationId !== payment.reservationId))) {
         throw new PaymentError(409, 'product_unavailable', 'A product was sold before payment completed.');
@@ -1266,6 +1275,7 @@ module.exports = {
   createPayment,
   createPaymentQuoteToken,
   guestPaymentIdentity,
+  isAvailableProduct,
   normalizeBankStatus,
   paymentCredentialState,
   paymentMode,

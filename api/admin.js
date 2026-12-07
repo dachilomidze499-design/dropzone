@@ -32,7 +32,7 @@ function isLocalTestMode() {
 }
 
 function getPinConfig() {
-  const pin = process.env.ADMIN_PIN;
+  const pin = typeof process.env.ADMIN_PIN === 'string' ? process.env.ADMIN_PIN.trim() : '';
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
   if (!pin || !pin.trim() || pin.length > 128) {
     throw new AdminApiError(503, 'admin_pin_not_configured',
@@ -268,6 +268,17 @@ function serialize(value) {
   return value;
 }
 
+function serializeProduct(product, id = product.id) {
+  return serialize({
+    ...product,
+    id,
+    approvalStatus: product.deleted === true ? 'Deleted' : product.approvalStatus || 'Approved',
+    itemStatus: product.itemStatus || (product.sold === true ? 'Sold' : 'Available'),
+    image: product.image || product.mediaUrl || '',
+    mediaUrl: product.mediaUrl || product.image || ''
+  });
+}
+
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -284,7 +295,7 @@ async function getAdminSnapshot(testMode) {
   if (testMode) {
     const store = getTestStore();
     return clone({
-      products: store.products,
+      products: store.products.map(product => serializeProduct(product)),
       paymentRequests: store.paymentRequests,
       users: store.users,
       userProfiles: store.userProfiles,
@@ -298,8 +309,11 @@ async function getAdminSnapshot(testMode) {
   const names = ['products', 'paymentRequests', 'users', 'userProfiles', ...ADMIN_COLLECTIONS];
   const [collectionResults, settingsSnapshot, siteConfigSnapshot] = await Promise.all([
     Promise.all(names.map(async name => {
-      const snapshot = await db.collection(name).limit(500).get();
-      return [name, snapshot.docs.map(doc => serialize({ ...doc.data(), id: doc.id }))];
+      const collection = db.collection(name);
+      const snapshot = name === 'products' ? await collection.get() : await collection.limit(500).get();
+      return [name, snapshot.docs.map(doc => name === 'products'
+        ? serializeProduct(doc.data(), doc.id)
+        : serialize({ ...doc.data(), id: doc.id }))];
     })),
     db.collection('settings').doc('platform').get(),
     db.collection('siteConfig').doc('public').get()
@@ -421,9 +435,23 @@ async function deleteProduct(idValue, testMode) {
     const ref = db.collection('products').doc(id);
     const snapshot = await ref.get();
     if (!snapshot.exists) throw apiError(404, 'product_not_found', 'პროდუქტი ვერ მოიძებნა.');
-    if (snapshot.data().storagePath) {
-      if (!bucket) throw apiError(503, 'storage_not_configured', 'სურათების წასაშლელად FIREBASE_STORAGE_BUCKET უნდა იყოს კონფიგურირებული.');
-      await bucket.file(snapshot.data().storagePath).delete({ ignoreNotFound: true });
+    const product = snapshot.data();
+    if (product.checkoutReservationId) {
+      const reservations = await db.collection('payments')
+        .where('reservationId', '==', product.checkoutReservationId).limit(1).get();
+      if (reservations.docs.some(payment => payment.data().status === 'PROCESSING')) {
+        throw apiError(409, 'product_checkout_in_progress', 'ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
+      }
+    }
+    await ref.update({
+      approvalStatus: 'Deleted',
+      deletedAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    if (product.storagePath) {
+      if (!bucket) throw apiError(503, 'storage_not_configured',
+        'განცხადება დაიმალა, მაგრამ სურათის წასაშლელად FIREBASE_STORAGE_BUCKET უნდა იყოს კონფიგურირებული.');
+      await bucket.file(product.storagePath).delete({ ignoreNotFound: true });
     }
     await ref.delete();
   }
@@ -766,7 +794,7 @@ module.exports = async function adminApi(req, res) {
         && process.env.FIREBASE_CLIENT_EMAIL?.trim()
         && process.env.FIREBASE_PRIVATE_KEY?.trim()
       );
-      if (!testMode && (!firebaseConfigured || !process.env.ADMIN_PIN || !process.env.ADMIN_SESSION_SECRET)) {
+      if (!testMode && (!firebaseConfigured || !process.env.ADMIN_PIN?.trim() || !process.env.ADMIN_SESSION_SECRET?.trim())) {
         return res.status(200).json({ authenticated: false, localFallback: true, mode: 'local' });
       }
       const { sessionSecret } = getPinConfig();
