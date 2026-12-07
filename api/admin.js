@@ -34,9 +34,9 @@ function isLocalTestMode() {
 function getPinConfig() {
   const pin = typeof process.env.ADMIN_PIN === 'string' ? process.env.ADMIN_PIN.trim() : '';
   const sessionSecret = process.env.ADMIN_SESSION_SECRET;
-  if (!pin || !pin.trim() || pin.length > 128) {
+  if (!/^\d{4}$/.test(pin)) {
     throw new AdminApiError(503, 'admin_pin_not_configured',
-      'ADMIN_PIN გარემოს ცვლადი აკლია ან არასწორია (მაქსიმუმ 128 სიმბოლო).');
+      'ADMIN_PIN გარემოს ცვლადში ზუსტად 4 ციფრი უნდა იყოს მითითებული.');
   }
   if (!sessionSecret || !sessionSecret.trim() || Array.from(sessionSecret).length < 32) {
     throw new AdminApiError(503, 'admin_session_secret_invalid',
@@ -58,9 +58,10 @@ function getFirebaseServices() {
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
-  if (!projectId || !clientEmail || !privateKey) {
+  const storageBucket = process.env.FIREBASE_STORAGE_BUCKET?.trim();
+  if (!projectId || !clientEmail || !privateKey || !storageBucket) {
     throw new AdminApiError(503, 'firebase_admin_not_configured',
-      'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL და FIREBASE_PRIVATE_KEY.');
+      'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
   }
   try {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) throw new Error();
@@ -73,7 +74,7 @@ function getFirebaseServices() {
   if (!app) {
     try {
       const options = { credential: cert({ projectId, clientEmail, privateKey }) };
-      if (process.env.FIREBASE_STORAGE_BUCKET) options.storageBucket = process.env.FIREBASE_STORAGE_BUCKET;
+      options.storageBucket = storageBucket;
       app = initializeApp(options);
     } catch {
       throw new AdminApiError(503, 'firebase_admin_configuration_invalid',
@@ -82,9 +83,7 @@ function getFirebaseServices() {
   }
   return {
     db: getFirestore(app),
-    bucket: process.env.FIREBASE_STORAGE_BUCKET
-      ? getStorage(app).bucket(process.env.FIREBASE_STORAGE_BUCKET)
-      : null
+    bucket: getStorage(app).bucket(storageBucket)
   };
 }
 
@@ -433,20 +432,20 @@ async function deleteProduct(idValue, testMode) {
   } else {
     const { db, bucket } = getFirebaseServices();
     const ref = db.collection('products').doc(id);
-    const snapshot = await ref.get();
-    if (!snapshot.exists) throw apiError(404, 'product_not_found', 'პროდუქტი ვერ მოიძებნა.');
-    const product = snapshot.data();
-    if (product.checkoutReservationId) {
-      const reservations = await db.collection('payments')
-        .where('reservationId', '==', product.checkoutReservationId).limit(1).get();
-      if (reservations.docs.some(payment => payment.data().status === 'PROCESSING')) {
-        throw apiError(409, 'product_checkout_in_progress', 'ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
+    const product = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw apiError(404, 'product_not_found', 'პროდუქტი ვერ მოიძებნა.');
+      const currentProduct = snapshot.data();
+      if (currentProduct.checkoutReservationId) {
+        throw apiError(409, 'product_checkout_in_progress',
+          'ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
       }
-    }
-    await ref.update({
-      approvalStatus: 'Deleted',
-      deletedAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
+      transaction.update(ref, {
+        approvalStatus: 'Deleted',
+        deletedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return currentProduct;
     });
     if (product.storagePath) {
       if (!bucket) throw apiError(503, 'storage_not_configured',
@@ -793,6 +792,7 @@ module.exports = async function adminApi(req, res) {
         process.env.FIREBASE_PROJECT_ID?.trim()
         && process.env.FIREBASE_CLIENT_EMAIL?.trim()
         && process.env.FIREBASE_PRIVATE_KEY?.trim()
+        && process.env.FIREBASE_STORAGE_BUCKET?.trim()
       );
       if (!testMode && (!firebaseConfigured || !process.env.ADMIN_PIN?.trim() || !process.env.ADMIN_SESSION_SECRET?.trim())) {
         return res.status(200).json({ authenticated: false, localFallback: true, mode: 'local' });

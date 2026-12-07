@@ -4,7 +4,16 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-function createOfflineAdminApi(initialStorage, fetchImplementation = async () => { throw new Error('offline'); }) {
+function createOfflineAdminApi(initialStorage, fetchImplementation = async () => ({
+  ok: true,
+  status: 200,
+  headers: { get: () => 'application/json' },
+  json: async () => ({
+    authenticated: true,
+    expiresAt: Date.now() + 60_000,
+    mode: 'local'
+  })
+})) {
   const storage = new Map(Object.entries(initialStorage).map(([key, value]) => [key, JSON.stringify(value)]));
   const window = {
     localStorage: {
@@ -130,7 +139,7 @@ test('offline admin identifies and updates locally registered customer profiles'
   assert.equal(read('dz-users')[0].verified, true);
 });
 
-test('admin falls back to local mode when a static host does not provide the API route', async () => {
+test('admin requires the API session when a static host does not provide the API route', async () => {
   const { api } = createOfflineAdminApi({
     'dz-user-products': [{ id: 'local-product', approvalStatus: 'Pending' }]
   }, async () => ({
@@ -140,9 +149,24 @@ test('admin falls back to local mode when a static host does not provide the API
     json: async () => ({})
   }));
 
+  await assert.rejects(api.getSession(), { code: 'admin_api_unavailable' });
+  await assert.rejects(api.login('7983'), { code: 'admin_api_unavailable' });
+});
+
+test('admin does not treat an unconfigured server as an authenticated local session', async () => {
+  const { api } = createOfflineAdminApi({}, async (_url, options) => ({
+    ok: options.method === 'GET',
+    status: options.method === 'GET' ? 200 : 503,
+    headers: { get: () => 'application/json' },
+    json: async () => options.method === 'GET'
+      ? { authenticated: false, localFallback: true, mode: 'local' }
+      : { error: 'admin_pin_not_configured', message: 'ADMIN_PIN is not configured.' }
+  }));
+
   const session = await api.getSession();
-  assert.equal(session.authenticated, true);
-  assert.equal(session.mode, 'local');
+  assert.equal(session.authenticated, false);
+  assert.equal(session.localFallback, true);
+  await assert.rejects(api.login('7983'), { code: 'admin_pin_not_configured' });
 });
 
 test('remote admin shows and moderates only products from the shared backend', async () => {

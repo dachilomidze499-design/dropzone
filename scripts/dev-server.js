@@ -3,6 +3,7 @@ const http = require('node:http');
 const path = require('node:path');
 const adminApi = require('../api/admin');
 const paymentRoutes = {
+  '/api/checkout-session': require('../api/checkout-session'),
   '/api/payments/tbc/create': require('../api/payments/tbc/create'),
   '/api/payments/tbc/callback': require('../api/payments/tbc/callback'),
   '/api/payments/bog/create': require('../api/payments/bog/create'),

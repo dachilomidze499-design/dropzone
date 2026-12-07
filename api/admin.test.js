@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { after, beforeEach, test } = require('node:test');
 const adminApi = require('./admin');
 
-const testPin = 'test-pin';
+const testPin = '7983';
 const originalEnvironment = {
   ADMIN_PIN: process.env.ADMIN_PIN,
   ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
@@ -10,6 +10,7 @@ const originalEnvironment = {
   FIREBASE_CLIENT_EMAIL: process.env.FIREBASE_CLIENT_EMAIL,
   FIREBASE_PRIVATE_KEY: process.env.FIREBASE_PRIVATE_KEY,
   FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,
+  FIREBASE_STORAGE_BUCKET: process.env.FIREBASE_STORAGE_BUCKET,
   NODE_ENV: process.env.NODE_ENV,
   VERCEL_ENV: process.env.VERCEL_ENV
 };
@@ -30,6 +31,7 @@ beforeEach(() => {
   delete process.env.FIREBASE_CLIENT_EMAIL;
   delete process.env.FIREBASE_PRIVATE_KEY;
   delete process.env.FIREBASE_PROJECT_ID;
+  delete process.env.FIREBASE_STORAGE_BUCKET;
   globalThis.__dropzoneAdminPinAttempts = new Map();
   delete globalThis.__dropzoneAdminTestStore;
 });
@@ -113,11 +115,22 @@ test('configured PIN ignores surrounding environment whitespace', async () => {
   assert.equal(login.body.authenticated, true);
 });
 
+test('configured PIN must match the four-digit login field', async () => {
+  process.env.ADMIN_PIN = '12ab';
+
+  const status = await dispatch('GET');
+
+  assert.equal(status.statusCode, 503);
+  assert.equal(status.body.error, 'admin_pin_not_configured');
+  assert.match(status.body.message, /4 ციფრი/);
+});
+
 test('missing or invalid PIN session configuration is reported without exposing values', async () => {
   delete process.env.DROPZONE_ADMIN_MODE;
   process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
   process.env.FIREBASE_CLIENT_EMAIL = 'admin@dropzone-test.iam.gserviceaccount.com';
   process.env.FIREBASE_PRIVATE_KEY = 'test-key';
+  process.env.FIREBASE_STORAGE_BUCKET = 'dropzone-test.firebasestorage.app';
   delete process.env.ADMIN_PIN;
   const missingPin = await dispatch('GET');
   assert.equal(missingPin.statusCode, 200);
@@ -188,6 +201,7 @@ test('malformed Firebase credentials return a clear configuration error', async 
   process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
   process.env.FIREBASE_CLIENT_EMAIL = 'admin@dropzone-test.iam.gserviceaccount.com';
   process.env.FIREBASE_PRIVATE_KEY = 'not-a-private-key';
+  process.env.FIREBASE_STORAGE_BUCKET = 'dropzone-test.firebasestorage.app';
 
   const response = await dispatch('POST', { action: 'login', pin: testPin });
   assert.equal(response.statusCode, 503);

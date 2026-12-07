@@ -158,13 +158,6 @@
     throw localError('local_action_unavailable', 'ეს მოქმედება ლოკალურ რეჟიმში მიუწვდომელია.', 503);
   }
 
-  function canUseLocalMode(error) {
-    return error?.code === 'admin_api_unavailable'
-      || error?.code === 'admin_pin_not_configured'
-      || error?.code === 'admin_session_secret_invalid'
-      || error?.code === 'firebase_admin_not_configured';
-  }
-
   function makeError(data, status) {
     const error = new Error(data?.message || `Admin API request failed (${status}).`);
     error.code = data?.error || 'admin_api_failed';
@@ -178,7 +171,7 @@
     document.dispatchEvent(new Event('dropzone-admin-session-expired'));
   }
 
-  async function request(method, body, allowLocalFallback = false) {
+  async function request(method, body, allowMissingApi = false) {
     const options = {
       method,
       credentials: 'same-origin',
@@ -195,14 +188,14 @@
       throw localError('admin_api_unavailable', 'ადმინისტრაციულ სერვერთან კავშირი ვერ დამყარდა.', 503);
     }
     const isJson = response.headers.get('content-type')?.includes('application/json');
-    if (allowLocalFallback && !isJson) {
-      throw localError('admin_api_unavailable', 'ადმინისტრაციული API ამ მისამართზე მიუწვდომელია; გამოიყენება ამ ბრაუზერის მონაცემები.', 503);
+    if (allowMissingApi && !isJson) {
+      throw localError('admin_api_unavailable', 'ადმინისტრაციული API ამ მისამართზე მიუწვდომელია.', 503);
     }
     const data = isJson
       ? await response.json() : {};
     if (!response.ok) {
       const error = makeError(data, response.status);
-      if (allowLocalFallback && response.status === 404) {
+      if (allowMissingApi && response.status === 404) {
         error.code = 'admin_api_unavailable';
       }
       notifySessionExpired(error);
@@ -288,35 +281,30 @@
 
   window.DropZoneAdminApi = {
     async getSession() {
+      localMode = false;
       try {
         const result = await request('GET', undefined, true);
         sessionExpired = false;
         if (result.localFallback) {
-          localSnapshot();
-          localMode = true;
-          return { authenticated: true, mode: 'local', expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+          localMode = false;
+          return { authenticated: false, mode: 'local', localFallback: true };
         }
+        localMode = result.authenticated === true && result.mode === 'local';
         return result;
       } catch (error) {
         if (error.status === 401) return { authenticated: false };
-        if (canUseLocalMode(error)) {
-          localSnapshot();
-          localMode = true;
-          return { authenticated: true, mode: 'local', expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
-        }
         throw error;
       }
     },
-    login(pin) {
-      return request('POST', { action: 'login', pin }).then(result => {
-        sessionExpired = false;
-        return result;
-      }).catch(error => {
-        if (!canUseLocalMode(error)) throw error;
-        localSnapshot();
-        localMode = true;
-        return { authenticated: true, mode: 'local', expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
-      });
+    async login(pin) {
+      localMode = false;
+      const result = await request('POST', { action: 'login', pin }, true);
+      if (result.authenticated !== true) {
+        throw localError('invalid_pin', 'PIN არასწორია.', 401);
+      }
+      sessionExpired = false;
+      localMode = result.authenticated === true && result.mode === 'local';
+      return result;
     },
     logout() {
       if (localMode) {

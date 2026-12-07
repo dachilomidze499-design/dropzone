@@ -267,6 +267,7 @@ test('payment mode and sandbox endpoints must be explicit, while production uses
   ].map(key => [key, process.env[key]]));
   try {
     delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = 'test';
     delete process.env.PAYMENT_MODE;
     delete process.env.TBC_SANDBOX_API_BASE_URL;
     delete process.env.TBC_PRODUCTION_API_BASE_URL;
@@ -285,6 +286,11 @@ test('payment mode and sandbox endpoints must be explicit, while production uses
     delete process.env.BOG_PAY_CLIENT_SECRET;
     assert.throws(() => paymentMode(), { code: 'payment_mode_not_configured' });
     process.env.PAYMENT_MODE = 'sandbox';
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL_ENV = 'preview';
+    assert.equal(paymentMode(), 'sandbox');
+    delete process.env.VERCEL_ENV;
+    process.env.NODE_ENV = 'test';
     assert.throws(() => bankEndpoints('tbc'), { code: 'payment_endpoint_not_configured' });
     process.env.TBC_SANDBOX_API_BASE_URL = 'https://sandbox.example.test/tpay';
     process.env.BOG_SANDBOX_API_BASE_URL = 'https://sandbox.example.test/payments/v1';
@@ -364,8 +370,10 @@ test('payment quote signing requires the configured callback secret', () => {
   try {
     delete process.env.PAYMENT_CALLBACK_SECRET;
     assert.throws(() => paymentQuoteSecret(), { code: 'payment_provider_not_configured' });
-    process.env.PAYMENT_CALLBACK_SECRET = 'unit-test-secret';
-    assert.equal(paymentQuoteSecret(), 'unit-test-secret');
+    process.env.PAYMENT_CALLBACK_SECRET = 'short-secret';
+    assert.throws(() => paymentQuoteSecret(), { code: 'payment_callback_secret_invalid' });
+    process.env.PAYMENT_CALLBACK_SECRET = 'unit-test-secret-with-at-least-32-characters';
+    assert.equal(paymentQuoteSecret(), 'unit-test-secret-with-at-least-32-characters');
   } finally {
     for (const [key, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[key];
@@ -472,6 +480,61 @@ test('a verified product payment marks the shared product sold in the payment tr
   assert.ok(records.get('products/product-1').soldAt);
   assert.equal(records.get('orders/order-1').paymentStatus, 'SUCCEEDED');
   assert.equal(records.get('payments/order-1').status, 'SUCCEEDED');
+});
+
+test('verified settlement rejects sold, deleted, or no-longer-reserved products', async () => {
+  const cases = [
+    { approvalStatus: 'Approved', itemStatus: 'Sold', checkoutReservationId: 'reservation-1' },
+    { approvalStatus: 'Deleted', itemStatus: 'Available', checkoutReservationId: 'reservation-1' },
+    { approvalStatus: 'Approved', itemStatus: 'Available', checkoutReservationId: 'reservation-2' }
+  ];
+
+  for (const product of cases) {
+    const records = new Map();
+    const document = (collection, id) => ({ id, path: `${collection}/${id}` });
+    const readSnapshot = ref => {
+      const data = records.get(ref.path);
+      return { exists: data !== undefined, ref, data: () => data };
+    };
+    const db = {
+      collection(name) {
+        return { doc: id => document(name, id) };
+      },
+      runTransaction(callback) {
+        return callback({
+          get: async ref => readSnapshot(ref),
+          set(ref, data) {
+            records.set(ref.path, { ...(records.get(ref.path) || {}), ...data });
+          },
+          update(ref, updates) {
+            records.set(ref.path, { ...records.get(ref.path), ...updates });
+          }
+        });
+      }
+    };
+    const payment = {
+      id: 'order-1',
+      type: 'PRODUCT_PURCHASE',
+      status: 'PROCESSING',
+      provider: 'tbc',
+      providerPaymentId: 'provider-payment-1',
+      reservationId: 'reservation-1',
+      userUid: 'buyer-1',
+      sellerUid: 'seller-1',
+      totalChargedCents: 1000,
+      items: [{ productId: 'product-1', name: 'Test item', priceCents: 1000 }]
+    };
+    const paymentRef = document('payments', payment.id);
+    records.set(paymentRef.path, payment);
+    records.set('products/product-1', product);
+
+    await assert.rejects(applyVerifiedPayment(db, paymentRef, 'tbc', {
+      status: 'Succeeded',
+      payId: payment.providerPaymentId,
+      amount: { currency: 'GEL', total: 10 }
+    }), { code: 'product_unavailable' });
+    assert.equal(records.get(paymentRef.path).status, 'PROCESSING');
+  }
 });
 
 test('checkout rejects canonical and legacy sold or deleted product states', () => {

@@ -903,19 +903,25 @@
       });
     },
     deleteProduct(id) {
-      return requireAdmin().then(() => products.doc(String(id)).get()).then(async snapshot => {
-        if (!snapshot.exists) return;
-        const product = snapshot.data();
-        if (product.checkoutReservationId) {
-          throw new Error('ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
-        }
-        await snapshot.ref.update({
-          approvalStatus: 'Deleted',
-          deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      return requireAdmin().then(async () => {
+        const ref = products.doc(String(id));
+        const product = await db.runTransaction(async transaction => {
+          const snapshot = await transaction.get(ref);
+          if (!snapshot.exists) return null;
+          const currentProduct = snapshot.data();
+          if (currentProduct.checkoutReservationId) {
+            throw new Error('ნივთის შეკვეთა მუშავდება. წაშალე შეკვეთის დასრულების ან გაუქმების შემდეგ.');
+          }
+          transaction.update(ref, {
+            approvalStatus: 'Deleted',
+            deletedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          return currentProduct;
         });
+        if (!product) return;
         if (product.storagePath) await bucket.ref(product.storagePath).delete();
-        await snapshot.ref.delete();
+        await ref.delete();
         await writeAudit('delete-product', 'products', id);
       });
     },

@@ -144,7 +144,12 @@ function requiredEnv(name) {
 }
 
 function paymentQuoteSecret() {
-  return requiredEnv('PAYMENT_CALLBACK_SECRET');
+  const secret = requiredEnv('PAYMENT_CALLBACK_SECRET');
+  if (Buffer.byteLength(secret, 'utf8') < 32) {
+    throw new PaymentError(503, 'payment_callback_secret_invalid',
+      'PAYMENT_CALLBACK_SECRET must contain at least 32 bytes of secret material.');
+  }
+  return secret;
 }
 
 const PAYMENT_CREDENTIAL_ALIASES = {
@@ -206,8 +211,10 @@ function paymentMode() {
   if (!['sandbox', 'production'].includes(mode)) {
     throw new PaymentError(503, 'payment_mode_not_configured', 'PAYMENT_MODE must be explicitly set to sandbox or production.');
   }
-  if ((process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production')
-    && mode !== 'production') {
+  const productionDeployment = process.env.VERCEL_ENV
+    ? process.env.VERCEL_ENV === 'production'
+    : process.env.NODE_ENV === 'production';
+  if (productionDeployment && mode !== 'production') {
     throw new PaymentError(503, 'payment_mode_invalid', 'Production deployments must use production payment mode.');
   }
   return mode;
@@ -474,7 +481,7 @@ async function bogToken() {
 async function bankCreate(provider, payment, req) {
   const endpoints = bankEndpoints(provider);
   const origin = baseUrl(req);
-  const callbackSecret = encodeURIComponent(requiredEnv('PAYMENT_CALLBACK_SECRET'));
+  const callbackSecret = encodeURIComponent(paymentQuoteSecret());
   const callbackUrl = `${origin}/api/payments/${provider}/callback?secret=${callbackSecret}`;
   const successUrl = `${origin}/payment/success?orderId=${encodeURIComponent(payment.id)}`;
   const failUrl = `${origin}/payment/fail?orderId=${encodeURIComponent(payment.id)}`;
@@ -943,12 +950,11 @@ async function applyVerifiedPayment(db, paymentRef, provider, providerRecord) {
       balanceRef = db.collection('sellerBalances').doc(payment.sellerUid);
       balanceSnapshot = await transaction.get(balanceRef);
       if (productSnapshots.some(product => !product.exists
-        || product.data().itemStatus === 'Sold'
-        || product.data().sold === true
-        || product.data().deleted === true
-        || (product.data().checkoutReservationId
-          && product.data().checkoutReservationId !== payment.reservationId))) {
-        throw new PaymentError(409, 'product_unavailable', 'A product was sold before payment completed.');
+        || !isAvailableProduct(product.data())
+        || (payment.reservationId
+          ? product.data().checkoutReservationId !== payment.reservationId
+          : Boolean(product.data().checkoutReservationId)))) {
+        throw new PaymentError(409, 'product_unavailable', 'A product is no longer available for payment settlement.');
       }
     }
     if (nextStatus === 'SUCCEEDED'
@@ -1120,7 +1126,7 @@ function verifyBogSignature(rawBody, signature) {
 }
 
 async function callback(provider, req) {
-  const secret = requiredEnv('PAYMENT_CALLBACK_SECRET');
+  const secret = paymentQuoteSecret();
   const supplied = String(new URL(req.url, 'https://dropzone.invalid').searchParams.get('secret') || '');
   const expectedBuffer = Buffer.from(secret);
   const suppliedBuffer = Buffer.from(supplied);

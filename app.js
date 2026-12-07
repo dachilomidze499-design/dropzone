@@ -2207,7 +2207,7 @@ function closeModal() {
 }
 let adminUnlocked = false;
 function adminLoginModal() {
-  location.href = location.pathname.includes('/about/') || location.pathname.includes('/contact/') ? '../admin.html' : 'admin.html';
+  location.href = location.pathname.includes('/about/') || location.pathname.includes('/contact/') ? '../admin-pin.html' : 'admin-pin.html';
 }
 function saveAdminListings() {
   storage.write('dz-user-products', state.userProducts);
@@ -3161,14 +3161,7 @@ if (firebaseApi) {
     }
   }, error => console.error('Firebase customer authentication state failed.', error));
   firebaseApi.subscribeProducts((remoteProducts, metadata) => {
-    if (metadata?.fromCache) {
-      productSyncState = 'unavailable';
-      state.userProducts = [];
-      allProducts.length = 0;
-      renderProducts();
-      renderPremium();
-      return;
-    }
+    if (metadata?.fromCache) return;
     productSyncState = 'ready';
     const synchronized = remoteProducts.map(product => ({
       ...product,
