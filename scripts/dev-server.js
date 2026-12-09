@@ -179,6 +179,12 @@ async function handleStaticRequest(req, res) {
 }
 
 loadLocalEnvironment();
+if (!process.env.DROPZONE_ADMIN_MODE
+  && process.env.NODE_ENV !== 'production'
+  && process.env.VERCEL_ENV !== 'production'
+  && process.env.VERCEL_ENV !== 'preview') {
+  process.env.DROPZONE_ADMIN_MODE = 'test';
+}
 const port = Number(process.env.PORT || 3000);
 const server = http.createServer((req, res) => {
   const pathname = req.url?.split('?')[0];
@@ -195,7 +201,7 @@ const server = http.createServer((req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`DropZone local test server: http://127.0.0.1:${port}/admin.html`);
-  if (process.env.DROPZONE_ADMIN_MODE !== 'test') {
-    console.log('Set DROPZONE_ADMIN_MODE=test in .env.local to use isolated test data.');
+  if (process.env.DROPZONE_ADMIN_MODE === 'test') {
+    console.log('Admin dashboard uses isolated local test data; the shared production database is not modified.');
   }
 });

@@ -45,6 +45,16 @@ function getPinConfig() {
   return { pin, sessionSecret };
 }
 
+function getSessionSecret(testMode) {
+  if (!testMode) return getPinConfig().sessionSecret;
+  const configuredSecret = process.env.ADMIN_SESSION_SECRET;
+  if (configuredSecret?.trim() && Array.from(configuredSecret).length >= 32) return configuredSecret;
+  if (!globalThis.__dropzoneAdminTestSessionSecret) {
+    globalThis.__dropzoneAdminTestSessionSecret = randomUUID();
+  }
+  return globalThis.__dropzoneAdminTestSessionSecret;
+}
+
 function firebaseAdminFailure(error) {
   const code = error instanceof Error ? String(error.code || '').toLowerCase() : '';
   if (!/^(?:(firestore|storage|app)\/)?(unavailable|deadline-exceeded|permission-denied|not-found|failed-precondition|no-app|invalid-app-options|4|5|7|9|14|16)$/.test(code)) {
@@ -823,12 +833,16 @@ module.exports = async function adminApi(req, res) {
       if (!testMode && (!firebaseConfigured || !process.env.ADMIN_PIN?.trim() || !process.env.ADMIN_SESSION_SECRET?.trim())) {
         return res.status(200).json({ authenticated: false, localFallback: true, mode: 'local' });
       }
-      const { sessionSecret } = getPinConfig();
+      const sessionSecret = getSessionSecret(testMode);
       if (!testMode && !getFirebaseAdminCredentials()) {
         throw new AdminApiError(503, 'firebase_admin_not_configured',
           'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
       }
       const session = readSession(req, sessionSecret);
+      if (!session && testMode) {
+        const expiresAt = renewSession(res, sessionSecret, randomUUID());
+        return res.status(200).json({ authenticated: true, expiresAt, mode: 'test' });
+      }
       if (!session) return res.status(401).json({ authenticated: false, error: 'session_required' });
       const expiresAt = renewSession(res, sessionSecret, session.nonce);
       return res.status(200).json({ authenticated: true, expiresAt, mode: testMode ? 'test' : 'production' });
@@ -847,12 +861,12 @@ module.exports = async function adminApi(req, res) {
     if (body.action === 'login') {
       const { pin, sessionSecret } = getPinConfig();
       if (await pinAttemptsBlocked(req, sessionSecret, testMode)) {
-        throw apiError(429, 'pin_rate_limited', 'PIN-ის მცდელობების ლიმიტი ამოიწურა. სცადე 15 წუთის შემდეგ.');
+        throw apiError(429, 'pin_rate_limited', 'PIN-ის მცდელობების ლიმიტი ამოიწურა. სცადე 5 წუთის შემდეგ.');
       }
       const submittedPin = typeof body.pin === 'string' ? body.pin : '';
       if (submittedPin.length > 128 || !safeEqual(submittedPin, pin)) {
         const blocked = await recordFailedPinAttempt(req, sessionSecret, testMode);
-        if (blocked) throw apiError(429, 'pin_rate_limited', 'PIN-ის მცდელობების ლიმიტი ამოიწურა. სცადე 15 წუთის შემდეგ.');
+        if (blocked) throw apiError(429, 'pin_rate_limited', 'PIN-ის მცდელობების ლიმიტი ამოიწურა. სცადე 5 წუთის შემდეგ.');
         throw apiError(401, 'invalid_pin', 'PIN არასწორია.');
       }
       if (!testMode) getFirebaseServices();
@@ -862,7 +876,7 @@ module.exports = async function adminApi(req, res) {
       setSessionCookie(res, `${payload}.${hmac(payload, sessionSecret)}`, SESSION_DURATION_MS / 1000);
       return res.status(200).json({ authenticated: true, expiresAt, mode: testMode ? 'test' : 'production' });
     }
-    const { sessionSecret } = getPinConfig();
+    const sessionSecret = getSessionSecret(testMode);
     const session = readSession(req, sessionSecret);
     if (!session) throw apiError(401, 'session_expired', 'ადმინისტრატორის PIN სესია ვადაგასულია. შედი თავიდან.');
     if (!testMode) getFirebaseServices();

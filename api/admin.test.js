@@ -33,6 +33,7 @@ beforeEach(() => {
   delete process.env.FIREBASE_PRIVATE_KEY;
   delete process.env.FIREBASE_PROJECT_ID;
   delete process.env.FIREBASE_STORAGE_BUCKET;
+  delete globalThis.__dropzoneAdminTestSessionSecret;
   globalThis.__dropzoneAdminPinAttempts = new Map();
   delete globalThis.__dropzoneAdminTestStore;
 });
@@ -70,25 +71,22 @@ async function dispatch(method, body, { cookie = '', origin = 'http://dropzone.t
   return response;
 }
 
-test('local test mode requires the configured PIN and serves isolated admin data', async () => {
-  const unauthenticated = await dispatch('GET');
-  assert.equal(unauthenticated.statusCode, 401);
+test('local test mode opens an isolated admin session without PIN configuration', async () => {
+  delete process.env.ADMIN_PIN;
+  delete process.env.ADMIN_SESSION_SECRET;
 
-  const invalidLogin = await dispatch('POST', { action: 'login', pin: 'wrong-pin' });
-  assert.equal(invalidLogin.statusCode, 401);
-  assert.equal(invalidLogin.body.error, 'invalid_pin');
-
-  const login = await dispatch('POST', { action: 'login', pin: testPin });
-  assert.equal(login.statusCode, 200);
-  assert.equal(login.body.mode, 'test');
-  assert.match(login.headers['Set-Cookie'], /Max-Age=43200/);
-  const cookie = login.headers['Set-Cookie'].split(';')[0];
+  const entry = await dispatch('GET');
+  assert.equal(entry.statusCode, 200);
+  assert.equal(entry.body.authenticated, true);
+  assert.equal(entry.body.mode, 'test');
+  assert.match(entry.headers['Set-Cookie'], /Max-Age=43200/);
+  const cookie = entry.headers['Set-Cookie'].split(';')[0];
 
   const session = await dispatch('GET', undefined, { cookie });
   assert.equal(session.statusCode, 200);
   assert.equal(session.body.authenticated, true);
   assert.equal(session.body.mode, 'test');
-  assert.ok(session.body.expiresAt > login.body.expiresAt);
+  assert.ok(session.body.expiresAt > entry.body.expiresAt);
   assert.match(session.headers['Set-Cookie'], /Max-Age=43200/);
   const renewedCookie = session.headers['Set-Cookie'].split(';')[0];
 
@@ -142,7 +140,7 @@ test('configured PIN ignores surrounding environment whitespace', async () => {
 test('configured PIN must match the four-digit login field', async () => {
   process.env.ADMIN_PIN = '12ab';
 
-  const status = await dispatch('GET');
+  const status = await dispatch('POST', { action: 'login', pin: '1234' });
 
   assert.equal(status.statusCode, 503);
   assert.equal(status.body.error, 'admin_pin_not_configured');
@@ -310,4 +308,14 @@ test('local test mode is unavailable on Vercel Preview', async () => {
   } finally {
     console.error = originalConsoleError;
   }
+});
+
+test('production never auto-issues a local test admin session', async () => {
+  process.env.NODE_ENV = 'production';
+  const response = await dispatch('GET');
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.authenticated, false);
+  assert.equal(response.body.localFallback, true);
+  assert.equal(response.body.mode, 'local');
+  assert.equal(response.headers['Set-Cookie'], undefined);
 });
