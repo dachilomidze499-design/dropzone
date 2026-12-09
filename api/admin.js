@@ -4,9 +4,9 @@ const { FieldValue, getFirestore, Timestamp } = require('firebase-admin/firestor
 const { getStorage } = require('firebase-admin/storage');
 
 const COOKIE_NAME = 'dz_admin_pin';
-const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
-const MAX_PIN_ATTEMPTS = 5;
+const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
+const ATTEMPT_WINDOW_MS = 5 * 60 * 1000;
+const MAX_PIN_ATTEMPTS = 10;
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ADMIN_COLLECTIONS = [
   'transactions', 'payouts', 'vendors', 'disputes', 'categories', 'tags',
@@ -124,7 +124,16 @@ function readSession(req, secret) {
   const [expiresAt, nonce, signature, ...extra] = readCookie(req).split('.');
   if (extra.length || !/^\d+$/.test(expiresAt || '') || !nonce || Number(expiresAt) <= Date.now()) return 0;
   const payload = `${expiresAt}.${nonce}`;
-  return safeEqual(signature || '', hmac(payload, secret)) ? Number(expiresAt) : 0;
+  return safeEqual(signature || '', hmac(payload, secret))
+    ? { expiresAt: Number(expiresAt), nonce }
+    : null;
+}
+
+function renewSession(res, sessionSecret, nonce) {
+  const expiresAt = Date.now() + SESSION_DURATION_MS;
+  const payload = `${expiresAt}.${nonce}`;
+  setSessionCookie(res, `${payload}.${hmac(payload, sessionSecret)}`, SESSION_DURATION_MS / 1000);
+  return expiresAt;
 }
 
 function setSessionCookie(res, value, maxAge) {
@@ -819,8 +828,9 @@ module.exports = async function adminApi(req, res) {
         throw new AdminApiError(503, 'firebase_admin_not_configured',
           'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
       }
-      const expiresAt = readSession(req, sessionSecret);
-      if (!expiresAt) return res.status(401).json({ authenticated: false, error: 'session_required' });
+      const session = readSession(req, sessionSecret);
+      if (!session) return res.status(401).json({ authenticated: false, error: 'session_required' });
+      const expiresAt = renewSession(res, sessionSecret, session.nonce);
       return res.status(200).json({ authenticated: true, expiresAt, mode: testMode ? 'test' : 'production' });
     }
     if (req.method === 'DELETE') {
@@ -853,12 +863,17 @@ module.exports = async function adminApi(req, res) {
       return res.status(200).json({ authenticated: true, expiresAt, mode: testMode ? 'test' : 'production' });
     }
     const { sessionSecret } = getPinConfig();
-    const expiresAt = readSession(req, sessionSecret);
-    if (!expiresAt) throw apiError(401, 'session_expired', 'ადმინისტრატორის PIN სესია ვადაგასულია. შედი თავიდან.');
-    if (Date.now() >= expiresAt) throw apiError(401, 'session_expired', 'ადმინისტრატორის PIN სესია ვადაგასულია. შედი თავიდან.');
+    const session = readSession(req, sessionSecret);
+    if (!session) throw apiError(401, 'session_expired', 'ადმინისტრატორის PIN სესია ვადაგასულია. შედი თავიდან.');
     if (!testMode) getFirebaseServices();
+    if (body.action === 'renew-session') {
+      const expiresAt = renewSession(res, sessionSecret, session.nonce);
+      return res.status(200).json({ ok: true, expiresAt });
+    }
     const result = await executeAction(String(body.action || ''), body, testMode);
-    return res.status(200).json({ ok: true, result });
+    if (body.action === 'snapshot') return res.status(200).json({ ok: true, result });
+    const expiresAt = renewSession(res, sessionSecret, session.nonce);
+    return res.status(200).json({ ok: true, result, expiresAt });
   } catch (error) {
     const failure = firebaseAdminFailure(error);
     const status = failure instanceof AdminApiError ? failure.status : 500;

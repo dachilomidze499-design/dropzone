@@ -8,8 +8,9 @@ test('completed PIN submits once through the standard login form handler', async
   const formListeners = {};
   const inputListeners = {};
   const redirects = [];
+  const message = { textContent: '' };
   const button = { disabled: false };
-  let submittedPin = '';
+  const submittedPins = [];
   const pinInput = {
     value: '',
     maxLength: 4,
@@ -38,12 +39,16 @@ test('completed PIN submits once through the standard login form handler', async
     }
   };
   let resolveLogin;
+  let rejectLogin;
   let loginCalls = 0;
   const api = {
     login(pin) {
       loginCalls += 1;
-      submittedPin = pin;
-      return new Promise(resolve => { resolveLogin = resolve; });
+      submittedPins.push(pin);
+      return new Promise((resolve, reject) => {
+        resolveLogin = resolve;
+        rejectLogin = reject;
+      });
     },
     getSession() {
       return Promise.resolve({ authenticated: false });
@@ -53,7 +58,7 @@ test('completed PIN submits once through the standard login form handler', async
     documentElement: {},
     addEventListener() {},
     getElementById(id) {
-      return id === 'admin-login-form' ? form : { textContent: '' };
+      return id === 'admin-login-form' ? form : message;
     },
     querySelectorAll() {
       return [];
@@ -77,12 +82,22 @@ test('completed PIN submits once through the standard login form handler', async
   inputListeners.input({ target: pinInput });
   await Promise.resolve();
   assert.equal(loginCalls, 1);
-  assert.equal(submittedPin, '7983');
+  assert.equal(submittedPins[0], '7983');
   assert.equal(button.disabled, true);
 
   await formListeners.submit({ preventDefault() {} });
   assert.equal(loginCalls, 1);
 
+  rejectLogin(Object.assign(new Error('Incorrect PIN.'), { code: 'invalid_pin' }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(message.textContent, /PIN არასწორია/);
+  assert.equal(button.disabled, false);
+  assert.deepEqual(redirects, []);
+
+  inputListeners.input({ target: pinInput });
+  await Promise.resolve();
+  assert.equal(loginCalls, 2);
+  assert.equal(button.disabled, true);
   resolveLogin({ authenticated: true, expiresAt: Date.now() + 60_000 });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(redirects, ['admin.html']);

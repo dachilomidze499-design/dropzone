@@ -81,17 +81,28 @@ test('local test mode requires the configured PIN and serves isolated admin data
   const login = await dispatch('POST', { action: 'login', pin: testPin });
   assert.equal(login.statusCode, 200);
   assert.equal(login.body.mode, 'test');
+  assert.match(login.headers['Set-Cookie'], /Max-Age=43200/);
   const cookie = login.headers['Set-Cookie'].split(';')[0];
 
   const session = await dispatch('GET', undefined, { cookie });
   assert.equal(session.statusCode, 200);
   assert.equal(session.body.authenticated, true);
   assert.equal(session.body.mode, 'test');
+  assert.ok(session.body.expiresAt > login.body.expiresAt);
+  assert.match(session.headers['Set-Cookie'], /Max-Age=43200/);
+  const renewedCookie = session.headers['Set-Cookie'].split(';')[0];
 
-  const snapshot = await dispatch('POST', { action: 'snapshot' }, { cookie });
+  const snapshot = await dispatch('POST', { action: 'snapshot' }, { cookie: renewedCookie });
   assert.equal(snapshot.statusCode, 200);
+  assert.equal(snapshot.body.expiresAt, undefined);
+  assert.equal(snapshot.headers['Set-Cookie'], undefined);
   assert.equal(snapshot.body.result.products[0].id, 'test-product-pending');
   assert.equal(snapshot.body.result.users[0].id, 'test-seller');
+
+  const keepAlive = await dispatch('POST', { action: 'renew-session' }, { cookie: renewedCookie });
+  assert.equal(keepAlive.statusCode, 200);
+  assert.ok(keepAlive.body.expiresAt > session.body.expiresAt);
+  assert.match(keepAlive.headers['Set-Cookie'], /Max-Age=43200/);
 
   const deletion = await dispatch('POST', {
     action: 'delete-product',
@@ -105,6 +116,18 @@ test('local test mode requires the configured PIN and serves isolated admin data
   const logout = await dispatch('DELETE', undefined, { cookie });
   assert.equal(logout.statusCode, 200);
   assert.match(logout.headers['Set-Cookie'], /Max-Age=0/);
+});
+
+test('PIN retry throttling allows ten mistakes before a short cooldown', async () => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const response = await dispatch('POST', { action: 'login', pin: '0000' });
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.body.error, 'invalid_pin');
+  }
+
+  const throttled = await dispatch('POST', { action: 'login', pin: '0000' });
+  assert.equal(throttled.statusCode, 429);
+  assert.equal(throttled.body.error, 'pin_rate_limited');
 });
 
 test('configured PIN ignores surrounding environment whitespace', async () => {
@@ -268,6 +291,10 @@ test('production mode exposes local fallback status but blocks admin data withou
   const snapshot = await dispatch('POST', { action: 'snapshot' });
   assert.equal(snapshot.statusCode, 401);
   assert.equal(snapshot.body.error, 'session_expired');
+
+  const renewal = await dispatch('POST', { action: 'renew-session' });
+  assert.equal(renewal.statusCode, 401);
+  assert.equal(renewal.body.error, 'session_expired');
 });
 
 test('local test mode is unavailable on Vercel Preview', async () => {

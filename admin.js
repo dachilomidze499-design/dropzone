@@ -24,6 +24,7 @@ let adminSettingsUnsubscribe = null;
 let adminPinVerified = false;
 let adminPinExpiryTimer = null;
 let adminPinExpiresAt = 0;
+let lastAdminSessionRenewal = 0;
 window.DropZoneCommissionRate = 12;
 window.DropZoneCommissionRateReady = false;
 
@@ -36,16 +37,42 @@ function stopAdminDataSubscriptions() {
   adminSettingsUnsubscribe = null;
 }
 
-function acceptAdminPinSession(expiresAt) {
+function scheduleAdminPinExpiry(expiresAt) {
   const expiry = Number(expiresAt);
-  if (!Number.isFinite(expiry) || expiry <= Date.now()) throw new Error('PIN სესია ვადაგასულია. შეიყვანე PIN ხელახლა.');
-  pinCard.hidden = true;
-  adminPinVerified = true;
+  if (!Number.isFinite(expiry) || expiry <= Date.now()) return false;
   adminPinExpiresAt = expiry;
   clearTimeout(adminPinExpiryTimer);
   adminPinExpiryTimer = window.setTimeout(lockAdminPinSession, expiry - Date.now());
+  return true;
+}
+
+function acceptAdminPinSession(expiresAt) {
+  if (!scheduleAdminPinExpiry(expiresAt)) throw new Error('PIN სესია ვადაგასულია. შეიყვანე PIN ხელახლა.');
+  pinCard.hidden = true;
+  adminPinVerified = true;
   startAdminDashboard();
 }
+
+document.addEventListener('dropzone-admin-session-renewed', event => {
+  if (adminPinVerified) scheduleAdminPinExpiry(event.detail?.expiresAt);
+});
+
+async function keepAdminSessionAlive() {
+  if (!adminPinVerified || !adminApi || Date.now() - lastAdminSessionRenewal < 5 * 60 * 1000) return;
+  lastAdminSessionRenewal = Date.now();
+  try {
+    await adminApi.keepSessionAlive();
+  } catch (error) {
+    console.error('Unable to renew the active admin session.', error);
+    if (error.status !== 401) {
+      connectionLabel.textContent = error.message || 'ადმინისტრატორის სესიის განახლება ვერ მოხერხდა.';
+    }
+  }
+}
+
+['pointerdown', 'keydown', 'input', 'scroll'].forEach(type => {
+  document.addEventListener(type, keepAdminSessionAlive, type === 'scroll' ? { capture: true, passive: true } : true);
+});
 
 function lockAdminPinSession() {
   if (!adminPinVerified) return;

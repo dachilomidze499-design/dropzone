@@ -17,7 +17,7 @@ function createOfflineAdminApi(initialStorage, fetchImplementation = async () =>
   const storage = new Map(Object.entries(initialStorage).map(([key, value]) => [key, JSON.stringify(value)]));
   const timeouts = new Set();
   const intervals = new Set();
-  const events = { sessionExpired: 0 };
+  const events = { sessionExpired: 0, sessionRenewed: 0, expiresAt: 0 };
   let nextTimerId = 0;
   const window = {
     localStorage: {
@@ -48,6 +48,16 @@ function createOfflineAdminApi(initialStorage, fetchImplementation = async () =>
     document: {
       dispatchEvent(event) {
         if (event.type === 'dropzone-admin-session-expired') events.sessionExpired += 1;
+        if (event.type === 'dropzone-admin-session-renewed') {
+          events.sessionRenewed += 1;
+          events.expiresAt = event.detail.expiresAt;
+        }
+      }
+    },
+    CustomEvent: class {
+      constructor(type, options) {
+        this.type = type;
+        this.detail = options.detail;
       }
     },
     Event: class {
@@ -283,6 +293,49 @@ test('invalid PIN 401 does not expire the session or emit a session-expired even
   await assert.rejects(api.login('0000'), { code: 'invalid_pin', status: 401 });
 
   assert.equal(events.sessionExpired, 0);
+});
+
+test('authenticated API responses notify the dashboard of the renewed expiry', async () => {
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  const { api, events } = createOfflineAdminApi({}, async () => ({
+    ok: true,
+    status: 200,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ authenticated: true, mode: 'production', expiresAt })
+  }));
+
+  await api.getSession();
+  assert.equal(events.sessionRenewed, 1);
+  assert.equal(events.expiresAt, expiresAt);
+});
+
+test('active session renewal uses the protected admin endpoint', async () => {
+  const requestedActions = [];
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  const { api, events } = createOfflineAdminApi({}, async (_url, options) => {
+    if (options.method === 'GET') {
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ authenticated: true, mode: 'production', expiresAt })
+      };
+    }
+    requestedActions.push(JSON.parse(options.body).action);
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => 'application/json' },
+      json: async () => ({ ok: true, expiresAt })
+    };
+  });
+
+  await api.getSession();
+  const result = await api.keepSessionAlive();
+
+  assert.deepEqual(requestedActions, ['renew-session']);
+  assert.equal(result.expiresAt, expiresAt);
+  assert.equal(events.expiresAt, expiresAt);
 });
 
 test('switching from local to production mode does not replay the cached local snapshot', async () => {

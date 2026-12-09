@@ -226,6 +226,11 @@
       notifySessionExpired(error);
       throw error;
     }
+    if (Number.isFinite(Number(data.expiresAt)) && Number(data.expiresAt) > Date.now()) {
+      document.dispatchEvent(new CustomEvent('dropzone-admin-session-renewed', {
+        detail: { expiresAt: Number(data.expiresAt) }
+      }));
+    }
     return data;
   }
 
@@ -353,6 +358,10 @@
       return request('DELETE').finally(() => {
         sessionExpired = false;
       });
+    },
+    keepSessionAlive() {
+      if (localMode) return Promise.resolve({ renewed: false });
+      return request('POST', { action: 'renew-session' });
     },
     subscribeAdminProducts(onChange, onError) {
       return collectionSubscription('products', onChange, onError);
