@@ -55,6 +55,18 @@
     }
     return user;
   }
+  async function setCustomerAuthPersistence() {
+    const auth = firebase.auth();
+    try {
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    } catch (error) {
+      if (!['auth/web-storage-unsupported', 'auth/unsupported-persistence-type'].includes(error?.code)) {
+        throw error;
+      }
+      console.warn('Firebase Auth storage is unavailable; using in-memory persistence.', error.code);
+      await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    }
+  }
   async function writeAudit(action, collection, recordId, details = {}) {
     const user = await requireAdmin();
     await db.collection('auditLogs').add({
@@ -344,6 +356,25 @@
     getCurrentUser() {
       return firebase.auth?.().currentUser || null;
     },
+    getCurrentUserAsync() {
+      const auth = firebase.auth?.();
+      if (!auth) return Promise.resolve(null);
+      return new Promise((resolve, reject) => {
+        let unsubscribe;
+        let settled = false;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (typeof unsubscribe === 'function') unsubscribe();
+          callback(value);
+        };
+        unsubscribe = auth.onAuthStateChanged(
+          user => finish(resolve, user || null),
+          error => finish(reject, error)
+        );
+        if (settled && typeof unsubscribe === 'function') unsubscribe();
+      });
+    },
     async refreshCurrentUser() {
       const user = firebase.auth?.().currentUser;
       if (!user) return false;
@@ -352,7 +383,7 @@
     },
     async registerUser(email, password, profile) {
       if (!firebase.auth) throw new Error('Firebase Authentication არ არის ჩართული.');
-      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await setCustomerAuthPersistence();
       const credential = await firebase.auth().createUserWithEmailAndPassword(email, password);
       const user = credential.user;
       const record = {
@@ -379,7 +410,7 @@
     },
     async signInUser(email, password) {
       if (!firebase.auth) throw new Error('Firebase Authentication არ არის ჩართული.');
-      await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await setCustomerAuthPersistence();
       const credential = await firebase.auth().signInWithEmailAndPassword(email, password);
       const user = credential.user;
       let profile = {};

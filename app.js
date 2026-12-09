@@ -3822,9 +3822,37 @@ document.addEventListener('submit', async event => {
         submit.textContent = form.dataset.mode === 'login' ? 'შესვლა მიმდინარეობს…' : 'ანგარიში იქმნება…';
       }
       try {
-        const user = form.dataset.mode === 'login'
-          ? await firebaseApi.signInUser(email, password)
-          : await firebaseApi.registerUser(email, password, profile);
+        let user;
+        try {
+          user = form.dataset.mode === 'login'
+            ? await firebaseApi.signInUser(email, password)
+            : await firebaseApi.registerUser(email, password, profile);
+        } catch (error) {
+          console.error('Firebase customer authentication failed.', error);
+          const code = String(error?.code || '');
+          const authErrors = {
+            'auth/invalid-email': 'ელფოსტის მისამართი არასწორია.',
+            'auth/invalid-credential': 'ელფოსტა ან პაროლი არასწორია.',
+            'auth/invalid-login-credentials': 'ელფოსტა ან პაროლი არასწორია.',
+            'auth/wrong-password': 'ელფოსტა ან პაროლი არასწორია.',
+            'auth/user-not-found': 'ამ ელფოსტით ანგარიში ვერ მოიძებნა.',
+            'auth/user-disabled': 'ანგარიში დროებით დაბლოკილია. დაუკავშირდი მხარდაჭერას.',
+            'auth/too-many-requests': 'ძალიან ბევრი მცდელობაა. ცოტა ხანში სცადე თავიდან.',
+            'auth/network-request-failed': 'ქსელთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი.',
+            'auth/web-storage-unsupported': 'ბრაუზერმა Firebase სესიის შენახვა დაბლოკა. ჩართე საიტის საცავი და სცადე თავიდან.',
+            'auth/unsupported-persistence-type': 'ბრაუზერში Firebase სესიის შენახვა მიუწვდომელია.',
+            'auth/operation-not-allowed': 'ელფოსტით და პაროლით შესვლა Firebase Authentication-ში გამორთულია.',
+            'auth/invalid-api-key': 'Firebase Web API გასაღები არასწორია. შეამოწმე Firebase კონფიგურაცია.',
+            'auth/api-key-not-valid': 'Firebase Web API გასაღები არასწორია. შეამოწმე Firebase კონფიგურაცია.',
+            'auth/email-already-in-use': 'ამ ელფოსტით ანგარიში უკვე არსებობს. სცადე შესვლა.',
+            'auth/weak-password': 'პაროლი ძალიან მარტივია. გამოიყენე მინიმუმ 6 სიმბოლო.'
+          };
+          if (message) message.textContent = authErrors[code]
+            || (form.dataset.mode === 'login'
+              ? 'ანგარიშში შესვლა ვერ მოხერხდა. სცადე მოგვიანებით.'
+              : 'ანგარიშის შექმნა ვერ მოხერხდა. გადაამოწმე მონაცემები და სცადე თავიდან.');
+          return;
+        }
         if (form.dataset.mode === 'login') {
           try {
             await firebaseApi.refreshCurrentUser();
@@ -3834,7 +3862,15 @@ document.addEventListener('submit', async event => {
           }
           syncPaymentAuthState();
         }
-        if (user.banned) throw new Error('ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.');
+        if (user.banned) {
+          if (message) message.textContent = 'ანგარიში დაბლოკილია. დაუკავშირდი მხარდაჭერას.';
+          try {
+            await firebaseApi.signOutUser();
+          } catch (error) {
+            console.error('Unable to sign out the blocked customer account.', error);
+          }
+          return;
+        }
         const profileLoadFailed = user.profileLoadFailed === true;
         const signedInUser = { ...user };
         delete signedInUser.profileLoadFailed;
@@ -3853,26 +3889,12 @@ document.addEventListener('submit', async event => {
             ? 'შესვლა წარმატებულია, თუმცა ანგარიშის მონაცემების ჩატვირთვა ვერ მოხერხდა.'
             : tr('შესვლა წარმატებულია.')
           : 'ანგარიში შეიქმნა. შეკვეთის გასაფორმებლად ელფოსტა დაადასტურე.');
-        await resumePaymentAfterAuth(paymentResume);
-      } catch (error) {
-        console.error('Firebase customer authentication failed.', error);
-        const code = String(error?.code || '');
-        const authErrors = {
-          'auth/invalid-email': 'ელფოსტის მისამართი არასწორია.',
-          'auth/invalid-credential': 'ელფოსტა ან პაროლი არასწორია.',
-          'auth/invalid-login-credentials': 'ელფოსტა ან პაროლი არასწორია.',
-          'auth/wrong-password': 'ელფოსტა ან პაროლი არასწორია.',
-          'auth/user-not-found': 'ამ ელფოსტით ანგარიში ვერ მოიძებნა.',
-          'auth/user-disabled': 'ანგარიში დროებით დაბლოკილია. დაუკავშირდი მხარდაჭერას.',
-          'auth/too-many-requests': 'ძალიან ბევრი მცდელობაა. ცოტა ხანში სცადე თავიდან.',
-          'auth/network-request-failed': 'ქსელთან დაკავშირება ვერ მოხერხდა. შეამოწმე ინტერნეტი.',
-          'auth/email-already-in-use': 'ამ ელფოსტით ანგარიში უკვე არსებობს. სცადე შესვლა.',
-          'auth/weak-password': 'პაროლი ძალიან მარტივია. გამოიყენე მინიმუმ 6 სიმბოლო.'
-        };
-        if (message) message.textContent = authErrors[code]
-          || (form.dataset.mode === 'login'
-            ? 'ანგარიშში შესვლა ვერ მოხერხდა. შეამოწმე ელფოსტა და პაროლი.'
-            : 'ანგარიშის შექმნა ვერ მოხერხდა. გადაამოწმე მონაცემები და სცადე თავიდან.');
+        try {
+          await resumePaymentAfterAuth(paymentResume);
+        } catch (error) {
+          console.error('Customer signed in, but the pending payment could not be resumed.', error);
+          showToast(paymentErrorMessage(error, 'შესვლა წარმატებულია, მაგრამ გადახდის გაგრძელება ვერ მოხერხდა.'));
+        }
       } finally {
         if (submit) {
           submit.disabled = false;
@@ -3999,7 +4021,14 @@ document.addEventListener('submit', async event => {
       reportListingError(`ნამუშევარი ვერ გამოქვეყნდა: ${detail} მონაცემები ლოკალურად არ შენახულა.`);
       return;
     }
-    const firebaseUser = firebaseApi.getCurrentUser();
+    let firebaseUser;
+    try {
+      firebaseUser = await firebaseApi.getCurrentUserAsync();
+    } catch (error) {
+      console.error('Unable to verify the current Firebase sign-in state.', error);
+      reportListingError('ანგარიშის სესიის შემოწმება ვერ მოხერხდა. შეამოწმე კავშირი და სცადე თავიდან.');
+      return;
+    }
     if (!firebaseUser) {
       reportListingError('ნამუშევრის გამოსაქვეყნებლად შედი შენს ანგარიშში და სცადე თავიდან.');
       return;

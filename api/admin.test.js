@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { generateKeyPairSync } = require('node:crypto');
 const { after, beforeEach, test } = require('node:test');
 const adminApi = require('./admin');
 
@@ -208,6 +209,47 @@ test('malformed Firebase credentials return a clear configuration error', async 
   assert.equal(response.body.error, 'firebase_admin_configuration_invalid');
   assert.match(response.body.message, /FIREBASE_PRIVATE_KEY/);
   assert.doesNotMatch(response.body.message, /not-a-private-key/);
+});
+
+test('Firebase private keys with escaped LF or CRLF validate on the session status endpoint', async () => {
+  delete process.env.DROPZONE_ADMIN_MODE;
+  process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
+  process.env.FIREBASE_CLIENT_EMAIL = 'admin@dropzone-test.iam.gserviceaccount.com';
+  process.env.FIREBASE_STORAGE_BUCKET = 'dropzone-test.firebasestorage.app';
+  const privateKey = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    .privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  for (const escapedNewline of ['\\n', '\\r\\n']) {
+    process.env.FIREBASE_PRIVATE_KEY = privateKey.replace(/\n/g, escapedNewline);
+
+    const response = await dispatch('GET');
+
+    assert.equal(response.statusCode, 401);
+    assert.equal(response.body.error, 'session_required');
+  }
+
+  process.env.FIREBASE_PRIVATE_KEY = privateKey.replace(/\n/g, '\r\n');
+  const actualCrlf = await dispatch('GET');
+  assert.equal(actualCrlf.statusCode, 401);
+  assert.equal(actualCrlf.body.error, 'session_required');
+});
+
+test('session status reports present but invalid Firebase credentials as a configuration error', async () => {
+  delete process.env.DROPZONE_ADMIN_MODE;
+  process.env.FIREBASE_PROJECT_ID = 'dropzone-test';
+  process.env.FIREBASE_CLIENT_EMAIL = 'admin@dropzone-test.iam.gserviceaccount.com';
+  process.env.FIREBASE_PRIVATE_KEY = 'not-a-private-key';
+  process.env.FIREBASE_STORAGE_BUCKET = 'dropzone-test.firebasestorage.app';
+
+  const response = await dispatch('GET');
+
+  assert.equal(response.statusCode, 503);
+  assert.equal(response.body.error, 'firebase_admin_configuration_invalid');
+
+  process.env.FIREBASE_PRIVATE_KEY = '\\n';
+  const emptyEscapedKey = await dispatch('GET');
+  assert.equal(emptyEscapedKey.statusCode, 503);
+  assert.equal(emptyEscapedKey.body.error, 'firebase_admin_configuration_invalid');
 });
 
 test('admin mutations reject untrusted origins', async () => {

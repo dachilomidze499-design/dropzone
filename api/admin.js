@@ -54,27 +54,44 @@ function firebaseAdminFailure(error) {
     'Firebase Admin/Firestore სერვისი მიუწვდომელია. შეამოწმე Firebase პროექტი, ჩართული Firestore ბაზა და Service Account-ის წვდომები.');
 }
 
-function getFirebaseServices() {
+function getFirebaseAdminCredentials() {
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+  const configuredPrivateKey = process.env.FIREBASE_PRIVATE_KEY;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY
+    ?.replace(/\\r\\n|\\n|\\r/g, '\n')
+    .replace(/\r\n?/g, '\n')
+    .trim();
   const storageBucket = process.env.FIREBASE_STORAGE_BUCKET?.trim();
-  if (!projectId || !clientEmail || !privateKey || !storageBucket) {
-    throw new AdminApiError(503, 'firebase_admin_not_configured',
-      'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
-  }
+  if (!projectId || !clientEmail || !configuredPrivateKey?.trim() || !storageBucket) return null;
   try {
+    if (!privateKey) throw new Error();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail)) throw new Error();
     createPrivateKey({ key: privateKey, format: 'pem' });
   } catch {
     throw new AdminApiError(503, 'firebase_admin_configuration_invalid',
       'Firebase Admin-ის კონფიგურაცია არასწორია. შეამოწმე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL და FIREBASE_PRIVATE_KEY.');
   }
+  return { projectId, clientEmail, privateKey, storageBucket };
+}
+
+function getFirebaseServices() {
+  const credentials = getFirebaseAdminCredentials();
+  if (!credentials) {
+    throw new AdminApiError(503, 'firebase_admin_not_configured',
+      'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
+  }
   let app = getApps().find(existingApp => existingApp.name === '[DEFAULT]');
   if (!app) {
     try {
-      const options = { credential: cert({ projectId, clientEmail, privateKey }) };
-      options.storageBucket = storageBucket;
+      const options = {
+        credential: cert({
+          projectId: credentials.projectId,
+          clientEmail: credentials.clientEmail,
+          privateKey: credentials.privateKey
+        })
+      };
+      options.storageBucket = credentials.storageBucket;
       app = initializeApp(options);
     } catch {
       throw new AdminApiError(503, 'firebase_admin_configuration_invalid',
@@ -83,7 +100,7 @@ function getFirebaseServices() {
   }
   return {
     db: getFirestore(app),
-    bucket: getStorage(app).bucket(storageBucket)
+    bucket: getStorage(app).bucket(credentials.storageBucket)
   };
 }
 
@@ -798,6 +815,10 @@ module.exports = async function adminApi(req, res) {
         return res.status(200).json({ authenticated: false, localFallback: true, mode: 'local' });
       }
       const { sessionSecret } = getPinConfig();
+      if (!testMode && !getFirebaseAdminCredentials()) {
+        throw new AdminApiError(503, 'firebase_admin_not_configured',
+          'ადმინისტრაციული მონაცემებისთვის Vercel-ში დააყენე FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY და FIREBASE_STORAGE_BUCKET.');
+      }
       const expiresAt = readSession(req, sessionSecret);
       if (!expiresAt) return res.status(401).json({ authenticated: false, error: 'session_required' });
       return res.status(200).json({ authenticated: true, expiresAt, mode: testMode ? 'test' : 'production' });
