@@ -93,6 +93,7 @@ service cloud.firestore {
       allow create: if isActiveUser()
         && request.resource.data.sellerUid == request.auth.uid
         && request.resource.data.approvalStatus == 'Pending'
+        && request.resource.data.deleted == false
         && !request.resource.data.keys().hasAny(['sellerIban'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0

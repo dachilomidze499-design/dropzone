@@ -95,6 +95,12 @@ function products() {
   return remoteProducts;
 }
 
+function updateRemoteProduct(id, updates) {
+  remoteProducts = remoteProducts.map(product => String(product.id) === String(id)
+    ? { ...product, ...updates }
+    : product);
+}
+
 function productMarkup(product) {
   const id = escapeAdminHTML(product.id);
   const status = product.approvalStatus || 'Approved';
@@ -266,8 +272,14 @@ function handleAdminApiError(error) {
 async function updateProduct(id, status) {
   const product = products().find(item => String(item.id) === String(id));
   if (!product) throw new Error('პროდუქტი ვერ მოიძებნა.');
-  if (status === 'Deleted') await adminApi.deleteProduct(id);
-  else await adminApi.updateProduct(id, { approvalStatus: status, reviewedAt: new Date().toISOString() });
+  if (status === 'Deleted') {
+    await adminApi.deleteProduct(id);
+    remoteProducts = remoteProducts.filter(item => String(item.id) !== String(id));
+    return;
+  }
+  const updates = { approvalStatus: status, reviewedAt: new Date().toISOString() };
+  await adminApi.updateProduct(id, updates);
+  updateRemoteProduct(id, updates);
 }
 
 async function editProduct(id) {
@@ -283,12 +295,14 @@ async function editProduct(id) {
   if (!name.trim() || !Number.isFinite(price) || price <= 0) {
     throw new Error('სახელი აუცილებელია და ფასი უნდა იყოს დადებითი რიცხვი.');
   }
-  await adminApi.updateProduct(id, {
+  const updates = {
     name: name.trim(),
     price,
     description: description.trim(),
     updatedAt: new Date().toISOString()
-  });
+  };
+  await adminApi.updateProduct(id, updates);
+  updateRemoteProduct(id, updates);
 }
 
 document.querySelector('.admin-tabs').addEventListener('click', event => {
@@ -329,8 +343,9 @@ document.querySelectorAll('#admin-pending-products, #admin-all-products').forEac
       renderProducts();
     } catch (error) {
       console.error('Unable to update product.', error);
-      button.disabled = false;
       connectionLabel.textContent = error.message || 'პროდუქტის განახლება ვერ მოხერხდა.';
+    } finally {
+      button.disabled = false;
     }
   });
 });
@@ -495,6 +510,10 @@ logoutButton.addEventListener('click', async () => {
     location.replace('admin-pin.html');
   } catch (error) {
     console.error('Admin PIN sign-out failed.', error);
+    if (error.status === 401) {
+      location.replace('admin-pin.html');
+      return;
+    }
     pinMessage.textContent = error.message || 'სესიიდან გამოსვლა ვერ მოხერხდა.';
   }
 });

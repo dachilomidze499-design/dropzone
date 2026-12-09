@@ -4,15 +4,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-function createFirebaseApi(auth, { profileGet } = {}) {
+function createFirebaseApi(auth, { profileGet, productSet, storageRef } = {}) {
   const db = {
-    collection() {
+    collection(name) {
       return {
         doc(id) {
           return {
-            id,
+            id: id || (name === 'products' ? 'generated-product' : id),
             get: profileGet || (async () => ({ exists: true, data: () => ({ name: 'Existing customer' }) })),
-            set: async () => {}
+            set: async value => {
+              if (name === 'products' && productSet) productSet(value);
+            }
           };
         }
       };
@@ -20,7 +22,11 @@ function createFirebaseApi(auth, { profileGet } = {}) {
   };
   const app = {
     firestore: () => db,
-    storage: () => ({ ref() {} })
+    storage: () => ({
+      ref(path) {
+        return storageRef ? storageRef(path) : {};
+      }
+    })
   };
   const firebase = {
     apps: [],
@@ -128,4 +134,31 @@ test('profile lookup failure does not turn a successful sign-in into an auth fai
 
   assert.equal(user.uid, authUser.uid);
   assert.equal(user.profileLoadFailed, true);
+});
+
+test('new product submissions are saved as pending and not deleted', async () => {
+  const savedRecords = [];
+  const user = { uid: 'seller-1' };
+  const api = createFirebaseApi({ currentUser: user }, {
+    productSet: record => savedRecords.push(record),
+    storageRef: path => ({
+      fullPath: path,
+      put: async () => {},
+      getDownloadURL: async () => 'https://storage.example/product.jpg',
+      delete: async () => {}
+    })
+  });
+
+  const product = await api.createProduct({
+    name: 'Test listing',
+    price: 25,
+    sellerUid: user.uid,
+    approvalStatus: 'Approved',
+    deleted: true
+  }, { name: 'product.jpg', type: 'image/jpeg' });
+
+  assert.equal(product.approvalStatus, 'Pending');
+  assert.equal(product.deleted, false);
+  assert.equal(savedRecords[0].approvalStatus, 'Pending');
+  assert.equal(savedRecords[0].deleted, false);
 });

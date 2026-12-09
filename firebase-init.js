@@ -916,6 +916,7 @@
           mediaType: file.type.startsWith('video/') ? 'video' : 'image',
           fileName: file.name,
           approvalStatus: 'Pending',
+          deleted: false,
           createdAt: new Date().toISOString()
         };
         await ref.set({ ...record, createdAt: firebase.firestore.FieldValue.serverTimestamp() });

@@ -1540,7 +1540,7 @@ function platformRevenue() {
 }
 function currentUser() { return storage.read('dz-user', null); }
 const firebaseApi = window.DropZoneFirebase;
-let productSyncState = firebaseApi ? 'loading' : 'unavailable';
+let productSyncState = firebaseApi ? 'loading' : 'error';
 state.userProducts = [];
 const listings = [];
 const allProducts = listings;
@@ -2046,20 +2046,28 @@ function renderProducts() {
   const noListings = publicProducts.length === 0;
   emptyState.hidden = filtered.length > 0;
   if (filtered.length === 0) {
-    const loading = productSyncState === 'loading';
-    const unavailable = productSyncState === 'unavailable';
-    document.getElementById('empty-title').textContent = tr(loading
-      ? 'განცხადებები იტვირთება…'
-      : unavailable
-        ? 'განცხადებების საერთო ბაზიდან ჩატვირთვა ვერ მოხერხდა.'
-        : noListings ? 'ჯერ ნამუშევრები არ დამატებულა' : 'ასეთი ნივთი ჯერ ვერ ვიპოვეთ');
-    document.getElementById('empty-description').textContent = tr(loading
-      ? 'განცხადებები იტვირთება…'
-      : unavailable
-        ? 'შეამოწმე კავშირი და განაახლე გვერდი.'
-        : noListings ? 'იყავი პირველი ხელოვანი ან ბიზნესი, ვინც ნამუშევარს განათავსებს DropZone-ზე.' : 'სცადე სხვა სიტყვა ან შეცვალე ფილტრი.');
-    document.getElementById('empty-add-link').hidden = !noListings || loading || unavailable;
-    document.getElementById('reset-filters').hidden = noListings || loading || unavailable;
+    const isLoadingListings = productSyncState === 'loading' || productSyncState === 'idle';
+    const isListingsError = productSyncState === 'error';
+    if (isLoadingListings) {
+      document.getElementById('empty-title').textContent = tr('განცხადებები იტვირთება…');
+      document.getElementById('empty-description').textContent = tr('განცხადებები იტვირთება…');
+      document.getElementById('empty-add-link').hidden = true;
+      document.getElementById('reset-filters').hidden = true;
+    } else if (isListingsError) {
+      document.getElementById('empty-title').textContent = tr('განცხადებების საერთო ბაზიდან ჩატვირთვა ვერ მოხერხდა.');
+      document.getElementById('empty-description').textContent = tr('შეამოწმე კავშირი და განაახლე გვერდი.');
+      document.getElementById('empty-add-link').hidden = true;
+      document.getElementById('reset-filters').hidden = true;
+    } else {
+      document.getElementById('empty-title').textContent = tr(
+        noListings ? 'ჯერ განცხადებები არ დამატებულა' : 'ასეთი ნივთი ჯერ ვერ ვიპოვეთ'
+      );
+      document.getElementById('empty-description').textContent = tr(noListings
+        ? 'იყავი პირველი ხელოვანი ან ბიზნესი, ვინც ნამუშევარს განათავსებს DropZone-ზე.'
+        : 'სცადე სხვა სიტყვა ან შეცვალე ფილტრი.');
+      document.getElementById('empty-add-link').hidden = !noListings;
+      document.getElementById('reset-filters').hidden = noListings;
+    }
   }
   const allCount = document.getElementById('all-count');
   if (allCount) allCount.textContent = publicProducts.length;
@@ -3161,18 +3169,20 @@ if (firebaseApi) {
     }
   }, error => console.error('Firebase customer authentication state failed.', error));
   firebaseApi.subscribeProducts((remoteProducts, metadata) => {
-    if (metadata?.fromCache) return;
     productSyncState = 'ready';
-    const synchronized = remoteProducts.map(product => ({
-      ...product,
-      name: String(product.name || '').trim(),
-      price: Number(product.price),
-      approvalStatus: product.deleted === true ? 'Deleted' : product.approvalStatus || 'Approved',
-      itemStatus: product.itemStatus || (product.sold === true ? 'Sold' : 'Available'),
-      image: product.image || product.mediaUrl || '',
-      mediaUrl: product.mediaUrl || product.image || '',
-      firebaseManaged: true
-    }));
+    const list = Array.isArray(remoteProducts) ? remoteProducts : [];
+    const synchronized = list
+      .filter(product => product && product.deleted !== true && product.approvalStatus === 'Approved')
+      .map(product => ({
+        ...product,
+        name: String(product.name || '').trim(),
+        price: Number(product.price) || 0,
+        approvalStatus: 'Approved',
+        itemStatus: product.itemStatus || (product.sold === true ? 'Sold' : 'Available'),
+        image: product.image || product.mediaUrl || '',
+        mediaUrl: product.mediaUrl || product.image || '',
+        firebaseManaged: true
+      }));
     state.userProducts = synchronized;
     allProducts.splice(0, allProducts.length, ...synchronized);
     renderProducts();
@@ -3180,12 +3190,10 @@ if (firebaseApi) {
     openSharedProduct();
     openSharedArtist();
   }, error => {
-    productSyncState = 'unavailable';
-    state.userProducts = [];
-    allProducts.length = 0;
+    console.error('Firebase products subscription failed.', error);
+    productSyncState = 'error';
     renderProducts();
     renderPremium();
-    console.error('Unable to subscribe to Firestore products.', error);
   });
   firebaseApi.subscribeSettings(settings => {
     if (settings.commissionRate !== undefined) applyCommissionRate(settings.commissionRate);

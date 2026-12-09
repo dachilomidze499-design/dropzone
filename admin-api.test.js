@@ -15,25 +15,52 @@ function createOfflineAdminApi(initialStorage, fetchImplementation = async () =>
   })
 })) {
   const storage = new Map(Object.entries(initialStorage).map(([key, value]) => [key, JSON.stringify(value)]));
+  const timeouts = new Set();
+  const intervals = new Set();
+  const events = { sessionExpired: 0 };
+  let nextTimerId = 0;
   const window = {
     localStorage: {
       getItem: key => storage.has(key) ? storage.get(key) : null,
       setItem: (key, value) => storage.set(key, String(value))
     },
-    setTimeout: () => 1,
-    clearTimeout() {},
-    setInterval: () => 2,
-    clearInterval() {},
+    setTimeout() {
+      const id = ++nextTimerId;
+      timeouts.add(id);
+      return id;
+    },
+    clearTimeout(id) {
+      timeouts.delete(id);
+    },
+    setInterval() {
+      const id = ++nextTimerId;
+      intervals.add(id);
+      return id;
+    },
+    clearInterval(id) {
+      intervals.delete(id);
+    },
     addEventListener() {}
   };
   const source = fs.readFileSync(path.join(__dirname, 'admin-api.js'), 'utf8');
   vm.runInNewContext(source, {
     window,
-    document: { dispatchEvent() {} },
+    document: {
+      dispatchEvent(event) {
+        if (event.type === 'dropzone-admin-session-expired') events.sessionExpired += 1;
+      }
+    },
+    Event: class {
+      constructor(type) {
+        this.type = type;
+      }
+    },
     fetch: fetchImplementation
   });
   return {
     api: window.DropZoneAdminApi,
+    events,
+    timers: { timeouts, intervals },
     read(key) {
       const value = storage.get(key);
       return value === undefined ? null : JSON.parse(value);
@@ -211,4 +238,91 @@ test('remote admin shows and moderates only products from the shared backend', a
   );
   assert.equal(read('dz-user-products')[0].approvalStatus, 'Pending');
   assert.equal(actions.includes('update-product'), true);
+});
+
+test('session 401 clears active polling timers and emits one expiration event', async () => {
+  const response = (body, status = 200) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => 'application/json' },
+    json: async () => body
+  });
+  const { api, events, timers } = createOfflineAdminApi({}, async (_url, options) => {
+    if (options.method === 'GET') {
+      return response({ authenticated: true, expiresAt: Date.now() + 60_000, mode: 'production' });
+    }
+    const body = JSON.parse(options.body);
+    if (body.action === 'snapshot') return response({ result: { products: [] } });
+    return response({ error: 'session_expired', message: 'Session expired.' }, 401);
+  });
+
+  await api.getSession();
+  const unsubscribe = api.subscribeAdminProducts(() => {});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(timers.intervals.size, 1);
+
+  await assert.rejects(api.updateProduct('item-1', { approvalStatus: 'Approved' }), {
+    code: 'session_expired',
+    status: 401
+  });
+
+  assert.equal(timers.intervals.size, 0);
+  assert.equal(timers.timeouts.size, 0);
+  assert.equal(events.sessionExpired, 1);
+  unsubscribe();
+});
+
+test('invalid PIN 401 does not expire the session or emit a session-expired event', async () => {
+  const { api, events } = createOfflineAdminApi({}, async () => ({
+    ok: false,
+    status: 401,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ error: 'invalid_pin', message: 'Invalid PIN.' })
+  }));
+
+  await assert.rejects(api.login('0000'), { code: 'invalid_pin', status: 401 });
+
+  assert.equal(events.sessionExpired, 0);
+});
+
+test('switching from local to production mode does not replay the cached local snapshot', async () => {
+  const response = (body, status = 200) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => 'application/json' },
+    json: async () => body
+  });
+  let mode = 'local';
+  const { api } = createOfflineAdminApi({
+    'dz-user-products': [{ id: 'local-product', approvalStatus: 'Pending' }]
+  }, async (_url, options) => {
+    if (options.method === 'GET') {
+      return response({ authenticated: true, expiresAt: Date.now() + 60_000, mode });
+    }
+    const body = JSON.parse(options.body);
+    if (body.action === 'login') {
+      return response({ authenticated: true, expiresAt: Date.now() + 60_000, mode: 'local' });
+    }
+    if (body.action === 'snapshot') {
+      return response({ result: { products: [{ id: 'remote-product', approvalStatus: 'Pending' }] } });
+    }
+    return response({ result: {} });
+  });
+
+  await api.login('7983');
+  let localProducts = [];
+  const unsubscribeLocal = api.subscribeAdminProducts(items => { localProducts = items; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(Array.from(localProducts, product => product.id), ['local-product']);
+
+  mode = 'production';
+  await api.getSession();
+  let productionProducts = [];
+  const unsubscribeProduction = api.subscribeAdminProducts(items => { productionProducts = items; });
+  assert.deepEqual(productionProducts, []);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(Array.from(productionProducts, product => product.id), ['remote-product']);
+
+  unsubscribeProduction();
+  unsubscribeLocal();
 });

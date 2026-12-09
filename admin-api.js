@@ -2,8 +2,11 @@
   const endpoint = '/api/admin';
   const listeners = new Set();
   let latestSnapshot = null;
+  let snapshotRevision = 0;
   let pollTimer = null;
+  let pollInterval = null;
   let polling = false;
+  let pollRequested = false;
   let sessionExpired = false;
   let localMode = false;
 
@@ -26,6 +29,18 @@
 
   function writeLocal(key, value) {
     window.localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function clearLatestSnapshot() {
+    latestSnapshot = null;
+    snapshotRevision += 1;
+  }
+
+  function setLocalMode(enabled) {
+    const nextMode = enabled === true;
+    if (localMode === nextMode) return;
+    localMode = nextMode;
+    clearLatestSnapshot();
   }
 
   function localList(key) {
@@ -165,9 +180,19 @@
     return error;
   }
 
+  function clearPollingTimers() {
+    if (pollTimer !== null) window.clearTimeout(pollTimer);
+    if (pollInterval !== null) window.clearInterval(pollInterval);
+    pollTimer = null;
+    pollInterval = null;
+    pollRequested = false;
+  }
+
   function notifySessionExpired(error) {
-    if (error?.status !== 401 || sessionExpired) return;
+    if (error?.status !== 401 || error.code === 'invalid_pin' || sessionExpired) return;
     sessionExpired = true;
+    clearPollingTimers();
+    clearLatestSnapshot();
     document.dispatchEvent(new Event('dropzone-admin-session-expired'));
   }
 
@@ -213,10 +238,16 @@
   }
 
   async function poll() {
-    if (polling || !listeners.size) return;
+    if (sessionExpired || !listeners.size) return;
+    if (polling) {
+      pollRequested = true;
+      return;
+    }
     polling = true;
+    const revision = snapshotRevision;
     try {
       const snapshot = await call('snapshot');
+      if (revision !== snapshotRevision || sessionExpired || !listeners.size) return;
       latestSnapshot = snapshot;
       sessionExpired = false;
       listeners.forEach(listener => {
@@ -230,13 +261,20 @@
       listeners.forEach(listener => listener.onError(error));
     } finally {
       polling = false;
+      if (pollRequested && listeners.size && !sessionExpired) {
+        pollRequested = false;
+        poll();
+      }
     }
   }
 
   function refreshSoon() {
     if (!listeners.size) return;
-    window.clearTimeout(pollTimer);
-    pollTimer = window.setTimeout(poll, 150);
+    if (pollTimer !== null) window.clearTimeout(pollTimer);
+    pollTimer = window.setTimeout(() => {
+      pollTimer = null;
+      poll();
+    }, 150);
   }
 
   window.addEventListener('storage', event => {
@@ -252,16 +290,13 @@
     const listener = { onChange, onError: onError || (error => console.error(error)) };
     listeners.add(listener);
     if (latestSnapshot) onChange(latestSnapshot);
-    if (!pollTimer) poll();
-    if (!subscribe.interval) subscribe.interval = window.setInterval(poll, 10000);
+    if (pollTimer === null && !polling) poll();
+    if (pollInterval === null && !sessionExpired) pollInterval = window.setInterval(poll, 10000);
     return () => {
       listeners.delete(listener);
       if (!listeners.size) {
-        window.clearTimeout(pollTimer);
-        window.clearInterval(subscribe.interval);
-        pollTimer = null;
-        subscribe.interval = null;
-        latestSnapshot = null;
+        clearPollingTimers();
+        clearLatestSnapshot();
       }
     };
   }
@@ -281,15 +316,15 @@
 
   window.DropZoneAdminApi = {
     async getSession() {
-      localMode = false;
+      setLocalMode(false);
+      clearLatestSnapshot();
       try {
         const result = await request('GET', undefined, true);
         sessionExpired = false;
         if (result.localFallback) {
-          localMode = false;
           return { authenticated: false, mode: 'local', localFallback: true };
         }
-        localMode = result.authenticated === true && result.mode === 'local';
+        setLocalMode(result.authenticated === true && result.mode === 'local' && result.localFallback !== true);
         return result;
       } catch (error) {
         if (error.status === 401) return { authenticated: false };
@@ -297,19 +332,22 @@
       }
     },
     async login(pin) {
-      localMode = false;
+      setLocalMode(false);
+      clearLatestSnapshot();
       const result = await request('POST', { action: 'login', pin }, true);
       if (result.authenticated !== true) {
         throw localError('invalid_pin', 'PIN არასწორია.', 401);
       }
       sessionExpired = false;
-      localMode = result.authenticated === true && result.mode === 'local';
+      setLocalMode(result.authenticated === true && result.mode === 'local' && result.localFallback !== true);
       return result;
     },
     logout() {
-      if (localMode) {
-        localMode = false;
-        latestSnapshot = null;
+      const wasLocalMode = localMode;
+      setLocalMode(false);
+      clearLatestSnapshot();
+      clearPollingTimers();
+      if (wasLocalMode) {
         return Promise.resolve({ authenticated: false });
       }
       return request('DELETE').finally(() => {
